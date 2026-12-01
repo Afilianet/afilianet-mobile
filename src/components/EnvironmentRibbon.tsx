@@ -5,7 +5,7 @@ import { colors, radius, spacing, typography } from "../design-system/theme";
 import { strings } from "../i18n";
 
 /**
- * PROPOSAL (2026-12-01): a test build must never be mistaken for the public
+ * Adopted (Andrés, 2026-12-01): a test build must never be mistaken for the public
  * app. On every screen, a small «PRUEBAS» tag over the top corner; it never
  * takes touches or space. Production and development builds show nothing.
  */

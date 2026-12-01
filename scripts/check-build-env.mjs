@@ -50,7 +50,7 @@ export function validateBuildEnvironment(env, decisions = PRODUCTION_DECISIONS) 
     if (env.EXPO_PUBLIC_PHONE_WHATSAPP !== "0") errors.push("store-beta-surveys es un AAB de Play: requiere EXPO_PUBLIC_PHONE_WHATSAPP=\"0\".");
     if (env.APP_VARIANT) errors.push("store-beta-surveys es la misma app que la beta: sin APP_VARIANT.");
   }
-  // PROPOSAL: staging as its own app (com.afilianet.mobile.staging), never the Play package.
+  // Adopted (Andrés, 2026-12-01): staging as its own app (com.afilianet.mobile.staging), never the Play package. See docs/STAGING_PACKAGE_ES.md.
   if ((env.EAS_BUILD_PROFILE === "staging-apk") !== (env.APP_VARIANT === "staging")) {
     errors.push("APP_VARIANT=\"staging\" solo y siempre con el perfil staging-apk.");
   }

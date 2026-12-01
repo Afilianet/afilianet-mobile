@@ -45,7 +45,7 @@ function productionAppLinks(env) {
   ];
 }
 
-// PROPOSAL (2026-12-01, not authorized): staging as its own app, so Google
+// ADOPTED (Andrés, 2026-12-01): staging as its own app, so Google
 // Play's com.afilianet.mobile only ever talks to production. Its own package
 // (own data, own versionCode sequence on EAS, own FCM V1 key: EAS keeps one per
 // application identifier), its own scheme, a launcher name and icon background

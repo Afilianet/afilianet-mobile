@@ -99,7 +99,7 @@ test("WhatsApp code channel: only demo-apk allows it (and then only if the serve
   // store-beta-surveys is a Play AAB too (vc25): it inherits the explicit "0" and must never override it.
   assert.equal(resolvedEnv("store-beta-surveys").EXPO_PUBLIC_PHONE_WHATSAPP, "0");
   assert.equal(eas.build["store-beta-surveys"].env.EXPO_PUBLIC_PHONE_WHATSAPP, undefined);
-  // PROPOSAL staging-apk (its own app): explicitly off too.
+  // staging-apk (its own app, adopted 2026-12-01): explicitly off too.
   assert.equal(resolvedEnv("staging-apk").EXPO_PUBLIC_PHONE_WHATSAPP, "0");
   for (const profile of Object.keys(eas.build).filter((name) => !["demo-apk", "production", "store-beta", "store-beta-apk", "store-beta-surveys", "staging-apk"].includes(name))) {
     assert.equal(resolvedEnv(profile).EXPO_PUBLIC_PHONE_WHATSAPP, undefined, profile);
@@ -159,7 +159,7 @@ test("location: every store build and production keep approximate location and d
   assert.equal(resolve({ EAS_BUILD_PROFILE: "development", EXPO_PUBLIC_APP_ENV: "development" }).android.blockedPermissions, undefined);
 });
 
-test("PROPOSAL staging-apk: its own app (package, scheme, name, amber icon), never the Play package", () => {
+test("staging-apk: its own app (package, scheme, name, amber icon), never the Play package", () => {
   const env = { EAS_BUILD_PROFILE: "staging-apk", ...eas.build["staging-apk"].env };
   const resolved = appConfig({ config: { name: "Afilianet", scheme: "afilianetmobile", android: { package: "com.afilianet.mobile", adaptiveIcon: { foregroundImage: "fg.png", backgroundImage: "bg.png" } } } });
   assert.equal(resolved.android.package, "com.afilianet.mobile", "without the variant nothing changes");
