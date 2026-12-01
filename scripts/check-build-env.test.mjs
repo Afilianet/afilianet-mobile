@@ -268,3 +268,18 @@ test("production landing must be exactly the /join page (App Links pathPrefix)",
   assert.ok(errors.some((message) => message.includes("debe terminar en /join")));
   assert.ok(!checkDecided(production).some((message) => message.includes("/join")));
 });
+
+test("PROPOSAL staging-apk: staging API, staging variant, telemetry off; the variant never elsewhere", async () => {
+  const { readFileSync } = await import("node:fs");
+  const profile = JSON.parse(readFileSync(new URL("../eas.json", import.meta.url), "utf8")).build["staging-apk"];
+  const env = { EAS_BUILD_PROFILE: "staging-apk", ...profile.env };
+  assert.deepEqual(validateBuildEnvironment(env), []);
+  assert.ok(validateBuildEnvironment({ ...env, APP_VARIANT: undefined }).length);
+  assert.ok(validateBuildEnvironment({ ...env, EXPO_PUBLIC_API_BASE_URL: "https://api.afilianet.mx" }).length);
+  assert.ok(validateBuildEnvironment({ ...env, EXPO_PUBLIC_SENTRY_ENABLED: "1" }).length);
+  assert.ok(validateBuildEnvironment({ ...env, EXPO_PUBLIC_PHONE_WHATSAPP: "1" }).length);
+  for (const other of ["production", "store-beta-surveys", "staging"]) {
+    const otherEnv = JSON.parse(readFileSync(new URL("../eas.json", import.meta.url), "utf8")).build[other].env;
+    assert.ok(validateBuildEnvironment({ EAS_BUILD_PROFILE: other, ...otherEnv, APP_VARIANT: "staging" }).some((e) => e.includes("staging-apk")), other);
+  }
+});
