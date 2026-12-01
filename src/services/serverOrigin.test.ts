@@ -95,6 +95,29 @@ describe("reconcileServerOrigin: a staging build updated to a production one", (
     expect(mockStore.has(TOKEN)).toBe(false);
   });
 
+  it("vc26 without marker, half cleaned (token gone; offline profile and active organization left): production finishes the cleanup before recording itself", async () => {
+    stagingPhone();
+    mockStore.delete(TOKEN);
+    await expect(reconcileServerOrigin(PRODUCTION, "production")).resolves.toEqual({ kind: "same" });
+    expect(mockStore.has(OFFLINE_USER)).toBe(false);
+    expect(mockStore.has(ACTIVE_ORG)).toBe(false);
+    expect(mockStore.get(SERVER_ORIGIN_KEY)).toBe(PRODUCTION);
+    expect(mockStore.has(ASSISTED)).toBe(true);
+    expect(mockStore.has(SURVEY)).toBe(true);
+  });
+
+  it("an active organization that cannot be deleted is unknown too", async () => {
+    stagingPhone();
+    const { secureStorage } = jest.requireMock("./storage");
+    (secureStorage.remove as jest.Mock).mockImplementation(async (key: string) => {
+      if (key === ACTIVE_ORG) throw new Error("keystore");
+      mockStore.delete(key);
+    });
+    await expect(reconcileServerOrigin(PRODUCTION, "production")).resolves.toEqual({ kind: "unknown" });
+    expect(mockStore.has(SERVER_ORIGIN_KEY)).toBe(false);
+    (secureStorage.remove as jest.Mock).mockImplementation(async (key: string) => { mockStore.delete(key); });
+  });
+
   it("a retry finishes a cleanup that stopped halfway (token gone, offline profile left)", async () => {
     stagingPhone({ marker: STAGING });
     mockStore.delete(TOKEN);

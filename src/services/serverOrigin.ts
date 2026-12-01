@@ -67,14 +67,21 @@ export async function reconcileServerOrigin(
     const target = normalize(current);
     if (stored !== null && normalize(stored) === target) return { kind: "same" };
     const hasSession = (await tokenStorage.getToken()) !== null;
-    const adopt = stored === null && (!hasSession || appEnv !== "production");
+    // Only a non-production build adopts an unmarked session (it came from the same
+    // server). A production build never does: an unmarked phone may hold a vc26
+    // staging session, possibly half cleaned by an earlier attempt (token gone,
+    // offline profile and active organization still there), so the cleanup always
+    // runs to the end before this server is recorded. On a fresh install it deletes
+    // nothing.
+    const adopt = stored === null && appEnv !== "production";
     if (!adopt) {
-      // Required: the token and the offline profile of the other server. Any failure
-      // here (or below, writing the marker) is "unknown": the caller restores nothing.
-      // Also run without a token, so a retry finishes a cleanup that stopped halfway.
+      // All required: the token, the offline profile and the active organization of
+      // the other server. Any failure here (or below, writing the marker) is "unknown":
+      // the caller restores nothing, and a retry runs the whole cleanup again.
+      // Pending records are never touched.
       await tokenStorage.clearToken();
       await forgetOfflineUser();
-      await secureStorage.remove(ACTIVE_ORG_KEY).catch(() => undefined);
+      await secureStorage.remove(ACTIVE_ORG_KEY);
     }
     await secureStorage.set(SERVER_ORIGIN_KEY, target);
     return adopt || !hasSession ? { kind: "same" } : { kind: "changed", previous: stored };
