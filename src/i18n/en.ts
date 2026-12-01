@@ -18,6 +18,11 @@ export const en = {
   },
   app: {
     startingUp: "Starting up...",
+    originUnverified: {
+      title: "We couldn't check the saved session",
+      message: "For your security, we didn't open the previous session. Your pending records are still saved on this phone.",
+      retry: "Try again",
+    },
     foreignPending: {
       title: "There are pending records from the test version",
       body: (parts: string) => `This phone keeps ${parts} from Afilianet's test version. This app neither sends nor deletes them.`,

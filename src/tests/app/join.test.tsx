@@ -38,7 +38,7 @@ const auth: AuthContextValue = {
   error: null,
   signIn: jest.fn(),
   registerFromReferral: register, register: jest.fn(), refreshUser: jest.fn(), onboardingRoute: null, consumeOnboardingRoute: jest.fn(),
-  signOut: jest.fn(),
+  signOut: jest.fn(), retryOriginCheck: jest.fn(),
 };
 
 beforeEach(() => {
@@ -142,7 +142,7 @@ describe("Join: later affiliation with the current account", () => {
   const refresh = jest.fn();
 
   function memberAuth(user: User = MEMBER): AuthContextValue {
-    return { ...auth, status: "signedIn", user, signOut: jest.fn() };
+    return { ...auth, status: "signedIn", user, signOut: jest.fn(), retryOriginCheck: jest.fn() };
   }
 
   function orgs(organizations: OrganizationContextValue["organizations"] = []): OrganizationContextValue {

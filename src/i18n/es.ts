@@ -38,6 +38,12 @@ export const es = {
   },
   app: {
     startingUp: "Iniciando...",
+    originUnverified: {
+      // PROPOSED copy (2026-12-01): Andrés approves before release.
+      title: "No pudimos comprobar la sesión guardada",
+      message: "Por seguridad, no abrimos la sesión anterior. Tus registros pendientes siguen guardados en este teléfono.",
+      retry: "Reintentar",
+    },
     foreignPending: {
       // PROPOSED copy (2026-12-01): Andrés approves before release.
       title: "Hay registros pendientes de la versión de pruebas",

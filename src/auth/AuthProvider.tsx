@@ -112,36 +112,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, [signOut]);
 
+  // Restores the stored session, but only after its API server is confirmed.
+  // When that check (or the cleanup of another server's session) cannot be
+  // completed, nothing of the stored session is used: no /me, no offline
+  // profile, no token on any request. The person sees a retry instead.
+  const restoreSession = useCallback(async () => {
+    const origin = await reconcileServerOrigin();
+    if (origin.kind === "unknown") {
+      tokenRef.current = null;
+      setUser(null);
+      setError(null);
+      setStatus("originUnverified");
+      return;
+    }
+    let storedToken: string | null;
+    try {
+      storedToken = await tokenStorage.getToken();
+    } catch {
+      tokenRef.current = null;
+      setUser(null);
+      setStatus("originUnverified");
+      return;
+    }
+    if (!storedToken) {
+      setStatus("signedOut");
+      return;
+    }
+    try {
+      await establishSession(storedToken);
+    } catch (err) {
+      if (isApiError(err) && err.kind === "unauthorized") {
+        await signOut({ tokenRevoked: true });
+        return;
+      }
+      // Offline or server error while restoring: keep the token so the
+      // user isn't logged out just for launching without connectivity.
+      tokenRef.current = storedToken;
+      if (isApiError(err) && (err.kind === "offline" || err.kind === "timeout")) {
+        setUser(await restoreOfflineUser(storedToken));
+      }
+      setStatus("signedIn");
+      setError(isApiError(err) ? err : null);
+    }
+  }, [signOut]);
+
   useEffect(() => {
     (async () => {
       await hydratePendingReferral();
       watchPendingReferralExpiry();
       // A session of another API server (a staging build updated to a production one)
       // is closed on the phone first: its token is never sent to this server.
-      await reconcileServerOrigin();
-      const storedToken = await tokenStorage.getToken();
-      if (!storedToken) {
-        setStatus("signedOut");
-        return;
-      }
-      try {
-        await establishSession(storedToken);
-      } catch (err) {
-        if (isApiError(err) && err.kind === "unauthorized") {
-          await signOut({ tokenRevoked: true });
-          return;
-        }
-        // Offline or server error while restoring: keep the token so the
-        // user isn't logged out just for launching without connectivity.
-        tokenRef.current = storedToken;
-        if (isApiError(err) && (err.kind === "offline" || err.kind === "timeout")) {
-          setUser(await restoreOfflineUser(storedToken));
-        }
-        setStatus("signedIn");
-        setError(isApiError(err) ? err : null);
-      }
+      await restoreSession();
     })();
-  }, [signOut]);
+  }, [restoreSession]);
+
+  const retryOriginCheck = useCallback(async () => {
+    setStatus("loading");
+    await restoreSession();
+  }, [restoreSession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -204,8 +232,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       // Callers sign out by hand: the server calls run (no event can pass as options).
       signOut: () => signOut(),
+      retryOriginCheck,
     }),
-    [status, user, error, onboardingRoute, signOut],
+    [status, user, error, onboardingRoute, signOut, retryOriginCheck],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -22,7 +22,7 @@ function auth(): AuthContextValue {
     refreshUser: jest.fn(),
     onboardingRoute: null,
     consumeOnboardingRoute: jest.fn(),
-    signOut: jest.fn(),
+    signOut: jest.fn(), retryOriginCheck: jest.fn(),
   };
 }
 

@@ -25,7 +25,11 @@ export type ServerOriginCheck =
   | { kind: "same" }
   /** The stored session belonged to another server: it was closed on this phone, without any request. */
   | { kind: "changed"; previous: string | null }
-  /** The marker could not be read or written; the caller continues as before. */
+  /**
+   * The marker could not be read or written, or the other server's session could
+   * not be cleared. The caller must NOT restore the stored session (no /me, no
+   * offline profile, no token on any request) and should offer a retry.
+   */
   | { kind: "unknown" };
 
 function normalize(origin: string): string {
@@ -64,9 +68,12 @@ export async function reconcileServerOrigin(
     if (stored !== null && normalize(stored) === target) return { kind: "same" };
     const hasSession = (await tokenStorage.getToken()) !== null;
     const adopt = stored === null && (!hasSession || appEnv !== "production");
-    if (!adopt && hasSession) {
+    if (!adopt) {
+      // Required: the token and the offline profile of the other server. Any failure
+      // here (or below, writing the marker) is "unknown": the caller restores nothing.
+      // Also run without a token, so a retry finishes a cleanup that stopped halfway.
       await tokenStorage.clearToken();
-      await forgetOfflineUser().catch(() => undefined);
+      await forgetOfflineUser();
       await secureStorage.remove(ACTIVE_ORG_KEY).catch(() => undefined);
     }
     await secureStorage.set(SERVER_ORIGIN_KEY, target);

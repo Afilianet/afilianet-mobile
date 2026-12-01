@@ -71,10 +71,36 @@ describe("reconcileServerOrigin: a staging build updated to a production one", (
     expect(mockStore.get(SERVER_ORIGIN_KEY)).toBe(STAGING);
   });
 
-  it("an unreadable marker never blocks startup", async () => {
+  it("an unreadable marker is unknown and touches nothing: the caller restores nothing", async () => {
+    stagingPhone({ marker: PRODUCTION });
     const { secureStorage } = jest.requireMock("./storage");
     (secureStorage.get as jest.Mock).mockRejectedValueOnce(new Error("keystore"));
     await expect(reconcileServerOrigin(PRODUCTION, "production")).resolves.toEqual({ kind: "unknown" });
+    expect(mockStore.get(TOKEN)).toBe("staging-token");
+  });
+
+  it("a token that cannot be deleted is unknown, and the marker is not written", async () => {
+    stagingPhone();
+    const { secureStorage } = jest.requireMock("./storage");
+    (secureStorage.remove as jest.Mock).mockImplementationOnce(async () => { throw new Error("keystore"); });
+    await expect(reconcileServerOrigin(PRODUCTION, "production")).resolves.toEqual({ kind: "unknown" });
+    expect(mockStore.has(SERVER_ORIGIN_KEY)).toBe(false);
+  });
+
+  it("a marker that cannot be written is unknown, even after the cleanup", async () => {
+    stagingPhone();
+    const { secureStorage } = jest.requireMock("./storage");
+    (secureStorage.set as jest.Mock).mockImplementationOnce(async () => { throw new Error("keystore"); });
+    await expect(reconcileServerOrigin(PRODUCTION, "production")).resolves.toEqual({ kind: "unknown" });
+    expect(mockStore.has(TOKEN)).toBe(false);
+  });
+
+  it("a retry finishes a cleanup that stopped halfway (token gone, offline profile left)", async () => {
+    stagingPhone({ marker: STAGING });
+    mockStore.delete(TOKEN);
+    await expect(reconcileServerOrigin(PRODUCTION, "production")).resolves.toEqual({ kind: "same" });
+    expect(mockStore.has(OFFLINE_USER)).toBe(false);
+    expect(mockStore.get(SERVER_ORIGIN_KEY)).toBe(PRODUCTION);
   });
 });
 

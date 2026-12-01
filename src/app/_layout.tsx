@@ -17,6 +17,7 @@ import { useAuth } from "../auth/AuthContext";
 import { PushLifecycle } from "../components/PushLifecycle";
 import { AppErrorBoundary } from "../components/AppErrorBoundary";
 import { ErrorState } from "../components/ErrorState";
+import { OriginUnverifiedState } from "../components/OriginUnverifiedState";
 import { LoadingState } from "../components/LoadingState";
 import { isExemptRoute, resolveRedirect } from "../navigation/rootNavigationGuard";
 import { initSentry } from "../services/sentry";
@@ -92,7 +93,7 @@ function usePrivacyReviewSync(signedIn: boolean, userId: string | undefined) {
 }
 
 function RootNavigation() {
-  const { status: authStatus, onboardingRoute, user } = useAuth();
+  const { status: authStatus, onboardingRoute, user, retryOriginCheck } = useAuth();
   usePrivacyReviewSync(authStatus === "signedIn", user?.id);
   const privacyReview = usePrivacyReview();
   const pendingReferral = usePendingReferral();
@@ -119,6 +120,10 @@ function RootNavigation() {
 
   if (authStatus === "loading") {
     return <LoadingState message={strings.app.startingUp} />;
+  }
+
+  if (authStatus === "originUnverified") {
+    return <OriginUnverifiedState onRetry={retryOriginCheck} />;
   }
 
   // Without this, a failed organization load leaves every tenant-scoped

@@ -76,7 +76,7 @@ function authValue(overrides: Partial<AuthContextValue> = {}): AuthContextValue 
   return {
     status: "signedOut", user: null, error: null, signIn: jest.fn(), register: jest.fn(async () => undefined),
     registerFromReferral: jest.fn(async () => undefined), refreshUser: jest.fn(), onboardingRoute: null,
-    consumeOnboardingRoute: jest.fn(), signOut: jest.fn(), ...overrides,
+    consumeOnboardingRoute: jest.fn(), signOut: jest.fn(), retryOriginCheck: jest.fn(), ...overrides,
   };
 }
 const organizations: OrganizationContextValue = {

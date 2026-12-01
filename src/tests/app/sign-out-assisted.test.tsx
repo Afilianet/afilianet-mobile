@@ -46,6 +46,7 @@ function auth(): AuthContextValue {
     onboardingRoute: null,
     consumeOnboardingRoute: jest.fn(),
     signOut,
+    retryOriginCheck: jest.fn(),
   };
 }
 

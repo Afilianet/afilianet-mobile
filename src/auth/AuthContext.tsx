@@ -4,7 +4,13 @@ import type { ApiError } from "../api/errors";
 import type { User } from "../types/api";
 import type { ReferralRegistration } from "../api/endpoints";
 
-export type AuthStatus = "loading" | "signedOut" | "signedIn";
+/**
+ * "originUnverified": the stored session could not be checked against this
+ * build's API server, or its cleanup could not finish (serverOrigin.ts). No
+ * session is restored, no offline profile is shown and the stored token is
+ * never sent; pending records stay on the phone. Only `retryOriginCheck` leaves it.
+ */
+export type AuthStatus = "loading" | "signedOut" | "signedIn" | "originUnverified";
 
 export interface AuthContextValue {
   status: AuthStatus;
@@ -21,6 +27,8 @@ export interface AuthContextValue {
   onboardingRoute: string | null;
   consumeOnboardingRoute: () => void;
   signOut: () => Promise<void>;
+  /** From "originUnverified": checks the stored session's server again, then restores or signs out as usual. */
+  retryOriginCheck: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
