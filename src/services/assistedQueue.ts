@@ -6,6 +6,8 @@ import { captureApiSessionGuard } from "../api/client";
 import { completeEvidenceUpload, fetchComplianceSteps, fetchMyCompliance, requestEvidenceUpload, startCompliance, submitComplianceGeolocation, triggerDocumentProcessing } from "../api/endpoints";
 import { ApiError, friendlyMessage, isApiError } from "../api/errors";
 import { openAssistedPhoto, removeAssistedPhoto, type AssistedPhoto } from "./assistedEvidenceVault";
+import { config } from "../config/env";
+import { belongsToCurrentServer } from "./serverOrigin";
 
 import type { ComplianceGeolocationSubmission } from "../types/api";
 
@@ -49,6 +51,12 @@ export interface PendingAssistedEnrollment {
   createAttempted?: boolean;
   /** Refused by an organization setting: only a manual retry sends it again. */
   blocked?: { reason: BlockingReason; at: string };
+  /**
+   * The API server the draft was saved for. A draft of another server (a staging
+   * draft on a phone updated to a production build) stays encrypted on the phone,
+   * is never listed, counted or sent here. Absent on drafts saved up to vc26.
+   */
+  apiOrigin?: string;
 }
 
 /**
@@ -87,7 +95,7 @@ export async function listPendingAssisted(sponsorUserId: string, organizationId:
   return values.flatMap((raw) => {
     if (!raw) return [];
     const item = JSON.parse(raw) as PendingAssistedEnrollment;
-    return item.sponsorUserId === sponsorUserId && item.organizationId === organizationId ? [item] : [];
+    return item.sponsorUserId === sponsorUserId && item.organizationId === organizationId && belongsToCurrentServer(item.apiOrigin) ? [item] : [];
   });
 }
 
@@ -98,7 +106,11 @@ export async function listPendingAssisted(sponsorUserId: string, organizationId:
  */
 export async function countPendingAssistedForUser(sponsorUserId: string): Promise<number> {
   const values = await Promise.all((await ids()).map((id) => secureStorage.get(ITEM_PREFIX + id)));
-  return values.filter((raw) => raw && (JSON.parse(raw) as PendingAssistedEnrollment).sponsorUserId === sponsorUserId).length;
+  return values.filter((raw) => {
+    if (!raw) return false;
+    const item = JSON.parse(raw) as PendingAssistedEnrollment;
+    return item.sponsorUserId === sponsorUserId && belongsToCurrentServer(item.apiOrigin);
+  }).length;
 }
 
 /** Refused when the organization is known to have new assisted enrollments off: no third party's data is kept for a draft that cannot be sent. */
@@ -110,8 +122,11 @@ export async function savePendingAssisted(item: PendingAssistedEnrollment, optio
     const existing = await ids();
     const id = item.input.client_request_id;
     if (existing.includes(id)) return;
-    if (existing.length >= LIMIT) throw new Error("El teléfono alcanzó el límite de registros pendientes. Sincroniza antes de agregar más.");
-    await secureStorage.set(ITEM_PREFIX + id, JSON.stringify(item));
+    // Drafts of another server never take this server's places: they cannot be synced from here.
+    const current = await Promise.all(existing.map((value) => secureStorage.get(ITEM_PREFIX + value)));
+    const usable = current.filter((raw) => raw && belongsToCurrentServer((JSON.parse(raw) as PendingAssistedEnrollment).apiOrigin)).length;
+    if (usable >= LIMIT) throw new Error("El teléfono alcanzó el límite de registros pendientes. Sincroniza antes de agregar más.");
+    await secureStorage.set(ITEM_PREFIX + id, JSON.stringify({ ...item, apiOrigin: item.apiOrigin ?? config.apiBaseUrl }));
     await secureStorage.set(INDEX_KEY, JSON.stringify([...existing, id]));
   });
 }

@@ -12,6 +12,7 @@ import { clearPendingReferral, hydratePendingReferral, watchPendingReferralExpir
 import { tokenStorage } from "./tokenStorage";
 import { clearPrivacyReview } from "../state/privacyReview";
 import { forgetOfflineUser, restoreOfflineUser, saveOfflineUser } from "../services/offlineSession";
+import { reconcileServerOrigin } from "../services/serverOrigin";
 import type { ApiError } from "../api/errors";
 
 /**
@@ -115,6 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       await hydratePendingReferral();
       watchPendingReferralExpiry();
+      // A session of another API server (a staging build updated to a production one)
+      // is closed on the phone first: its token is never sent to this server.
+      await reconcileServerOrigin();
       const storedToken = await tokenStorage.getToken();
       if (!storedToken) {
         setStatus("signedOut");

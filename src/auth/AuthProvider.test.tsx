@@ -48,6 +48,12 @@ const mockedRegisterAccount = registerAccount as jest.Mock;
 const mockedSignOutRequest = signOutRequest as jest.Mock;
 const mockedAcceptReferral = acceptReferralInvitation as jest.Mock;
 const mockedUnregisterPush = unregisterPush as jest.Mock;
+/** A stored session of THIS server: the origin marker is absent (a phone updated from vc26) and adopted outside production. */
+function storedSession(token: string) {
+  mockedGetItem.mockImplementation(async (key: string) => (key === "afn.server.origin" ? null : token));
+}
+/** Writes other than the server-origin marker, which every start records. */
+const sessionWrites = () => mockedSetItem.mock.calls.filter(([key]) => key !== "afn.server.origin");
 
 let authValue: AuthContextValue;
 
@@ -121,7 +127,7 @@ describe("AuthProvider: login", () => {
 
     expect(authValue.status).toBe("signedOut");
     expect(authValue.error?.kind).toBe("unauthorized");
-    expect(mockedSetItem).not.toHaveBeenCalled();
+    expect(sessionWrites()).toEqual([]);
   });
 
   it("surfaces a restricted account (403) and does not sign in", async () => {
@@ -192,7 +198,7 @@ describe("AuthProvider: logout", () => {
 
 describe("AuthProvider: session restore", () => {
   it("stored token -> /me succeeds -> signed in", async () => {
-    mockedGetItem.mockResolvedValue("stored-token");
+    storedSession("stored-token");
     mockedFetchMe.mockResolvedValue({ id: "user-1", first_name: "Restored" });
 
     await renderAuth();
@@ -202,7 +208,7 @@ describe("AuthProvider: session restore", () => {
   });
 
   it("401 during restore clears the token and returns to signed out", async () => {
-    mockedGetItem.mockResolvedValue("stale-token");
+    storedSession("stale-token");
     mockedFetchMe.mockRejectedValue(new ApiError("unauthorized", "Unauthenticated.", 401));
 
     await renderAuth();
@@ -212,7 +218,7 @@ describe("AuthProvider: session restore", () => {
   });
 
   it("offline during restore keeps the token instead of destroying it", async () => {
-    mockedGetItem.mockResolvedValue("stored-token");
+    storedSession("stored-token");
     mockedFetchMe.mockRejectedValue(new ApiError("offline", "Unable to reach the server."));
 
     await renderAuth();
