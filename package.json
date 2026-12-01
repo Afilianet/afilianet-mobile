@@ -75,7 +75,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "check:build-env": "node scripts/check-build-env.mjs",
-    "test:build-env": "node --test scripts/check-build-env.test.mjs scripts/app-config.test.mjs",
+    "test:build-env": "node --test scripts/check-build-env.test.mjs scripts/app-config.test.mjs scripts/check-remote-version.test.mjs",
+    "check:remote-version": "node scripts/check-remote-version.mjs",
     "eas-build-pre-install": "node scripts/check-build-env.mjs"
   },
   "private": true,
