@@ -39,13 +39,13 @@ export const es = {
   app: {
     startingUp: "Iniciando...",
     originUnverified: {
-      // PROPOSED copy (2026-12-01): Andrés approves before release.
+      // Approved by Andrés (2026-12-01).
       title: "No pudimos comprobar la sesión guardada",
       message: "Por seguridad, no abrimos la sesión anterior. Tus registros pendientes siguen guardados en este teléfono.",
       retry: "Reintentar",
     },
     foreignPending: {
-      // PROPOSED copy (2026-12-01): Andrés approves before release.
+      // Approved by Andrés (2026-12-01).
       title: "Hay registros pendientes de la versión de pruebas",
       body: (parts: string) => `Este teléfono guarda ${parts} de la versión de pruebas de Afilianet. Esta app no los envía ni los borra.`,
       recovery: "Antes de desinstalar la app o borrar sus datos, avisa a quien coordina tus pruebas para recuperarlos.",
