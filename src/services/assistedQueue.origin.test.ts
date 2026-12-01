@@ -61,3 +61,13 @@ describe("assisted drafts never cross API servers", () => {
     await expect(savePendingAssisted(draft("own"))).resolves.toBeUndefined();
   });
 });
+
+describe("countAssistedFromOtherServers", () => {
+  it("counts staging and pre-origin drafts of every account, never this server's", async () => {
+    const { countAssistedFromOtherServers } = jest.requireActual("./assistedQueue");
+    storeRaw(draft("legacy"));
+    storeRaw({ ...draft("staging", { apiOrigin: STAGING }), sponsorUserId: "other-account" });
+    await savePendingAssisted(draft("own"));
+    await expect(countAssistedFromOtherServers()).resolves.toBe(2);
+  });
+});

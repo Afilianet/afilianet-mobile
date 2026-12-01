@@ -14,6 +14,7 @@ import { Button } from "../../components/ui/Button";
 import { colors, measures, spacing, typography } from "../../components/ui/theme";
 import { SectionCard } from "../../components/SectionCard";
 import { PrivacyNoticeBanner } from "../../components/privacy/PrivacyNoticeBanner";
+import { ForeignPendingNotice } from "../../components/ForeignPendingNotice";
 import { Icon } from "../../design-system/icons/Icon";
 import { useAffiliateProfile } from "../../hooks/useAffiliateProfile";
 import { useCompliance } from "../../hooks/useCompliance";
@@ -95,6 +96,7 @@ export default function HomeScreen() {
     >
       <Header />
       <PrivacyNoticeBanner />
+      <ForeignPendingNotice />
       {surveysPreviewEnabled ? <HomeSurveysCard /> : null}
 
       {profileAbsent ? (

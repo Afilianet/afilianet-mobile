@@ -38,6 +38,16 @@ export const es = {
   },
   app: {
     startingUp: "Iniciando...",
+    foreignPending: {
+      // PROPOSED copy (2026-12-01): Andrés approves before release.
+      title: "Hay registros pendientes de la versión de pruebas",
+      body: (parts: string) => `Este teléfono guarda ${parts} de la versión de pruebas de Afilianet. Esta app no los envía ni los borra.`,
+      recovery: "Antes de desinstalar la app o borrar sus datos, avisa a quien coordina tus pruebas para recuperarlos.",
+      assisted: (n: number) => (n === 1 ? "1 registro asistido" : `${n} registros asistidos`),
+      surveyResponses: (n: number) => (n === 1 ? "1 respuesta de encuesta" : `${n} respuestas de encuesta`),
+      surveyDrafts: (n: number) => (n === 1 ? "1 borrador de encuesta" : `${n} borradores de encuesta`),
+      join: (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}` : parts[0] ?? ""),
+    },
   },
   auth: {
     registration: {

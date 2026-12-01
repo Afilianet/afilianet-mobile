@@ -113,6 +113,16 @@ export async function countPendingAssistedForUser(sponsorUserId: string): Promis
   }).length;
 }
 
+/**
+ * Drafts on this phone saved for ANOTHER API server (e.g. the staging beta before
+ * this phone updated to the production app), of any account. Only a number:
+ * nothing about the person is read out. They are never sent from here.
+ */
+export async function countAssistedFromOtherServers(): Promise<number> {
+  const values = await Promise.all((await ids()).map((id) => secureStorage.get(ITEM_PREFIX + id)));
+  return values.filter((raw) => raw && !belongsToCurrentServer((JSON.parse(raw) as PendingAssistedEnrollment).apiOrigin)).length;
+}
+
 /** Refused when the organization is known to have new assisted enrollments off: no third party's data is kept for a draft that cannot be sent. */
 export async function savePendingAssisted(item: PendingAssistedEnrollment, options: { assistedEnrollmentAvailable?: boolean } = {}): Promise<void> {
   if (options.assistedEnrollmentAvailable === false) {

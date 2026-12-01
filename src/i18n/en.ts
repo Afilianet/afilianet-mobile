@@ -18,6 +18,15 @@ export const en = {
   },
   app: {
     startingUp: "Starting up...",
+    foreignPending: {
+      title: "There are pending records from the test version",
+      body: (parts: string) => `This phone keeps ${parts} from Afilianet's test version. This app neither sends nor deletes them.`,
+      recovery: "Before uninstalling the app or clearing its data, tell whoever coordinates your tests so they can be recovered.",
+      assisted: (n: number) => (n === 1 ? "1 assisted registration" : `${n} assisted registrations`),
+      surveyResponses: (n: number) => (n === 1 ? "1 survey response" : `${n} survey responses`),
+      surveyDrafts: (n: number) => (n === 1 ? "1 survey draft" : `${n} survey drafts`),
+      join: (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0] ?? ""),
+    },
   },
   auth: {
     registration: {
