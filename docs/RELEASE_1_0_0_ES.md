@@ -60,7 +60,7 @@ Decisión de Andrés (2026-12-01). **Asociados exclusivamente a `com.afilianet.m
 - **Textos de la pantalla de otro entorno:** propuestos; los aprueba Andrés.
 
 **Admin** (PR #156): sirve `/.well-known/assetlinks.json` solo en `admin.afilianet.mx`, sin sesión; staging-admin responde 404.
-- Por decisión de Andrés lleva **una sola huella**: `AE:BC:78:CA:…:B8:9F`, la candidata a **clave de firma de la app** de Play App Signing. Andrés la confirma visualmente en Play Console.
+- Por decisión de Andrés lleva **una sola huella**: `AE:BC:78:CA:…:B8:9F`, la **clave de firma de la app** de Play App Signing. Andrés la confirmó en Play Console (registrado en Admin #156 `44a97e4` y en #279).
 - La huella de la **clave de subida** de EAS (`5D:39:74:B9:…:20:CA`, verificada contra el certificado que firma el AAB de vc26) **no** está en el archivo.
 - **Consecuencia:** un APK firmado solo con la clave de subida (instalado a mano o un build de EAS fuera de Play) no verifica App Links. La prueba en el dispositivo se hace **siempre con una instalación desde Play** (pista interna o cerrada).
 
