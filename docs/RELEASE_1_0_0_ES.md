@@ -57,7 +57,7 @@ Decisión de Andrés (2026-12-01). **Asociados exclusivamente a `com.afilianet.m
   - Una liga de `staging-admin.afilianet.mx` (otro entorno) lleva a `join/otro-entorno`. No consulta, guarda ni acepta nada.
   - Cualquier otra HTTPS se ignora; con la app cerrada, arranca en el inicio.
 - **Pegar una liga en «Tengo un código»:** una de otro entorno se rechaza con su propio mensaje.
-- **Textos de la pantalla de otro entorno:** propuestos; los aprueba Andrés.
+- **Textos de la pantalla de otro entorno,** aprobados por Andrés (2026-12-01): «Esta liga no corresponde a esta app» / «Pide a quien te invitó la liga correcta para esta app.» / «Ir al inicio».
 
 **Admin** (PR #156): sirve `/.well-known/assetlinks.json` solo en `admin.afilianet.mx`, sin sesión; staging-admin responde 404.
 - Por decisión de Andrés lleva **una sola huella**: `AE:BC:78:CA:…:B8:9F`, la **clave de firma de la app** de Play App Signing. Andrés la confirmó en Play Console (registrado en Admin #156 `44a97e4` y en #279).
@@ -76,6 +76,34 @@ Decisión de Andrés (2026-12-01). **Asociados exclusivamente a `com.afilianet.m
 | L4 | App abierta en otra pantalla | Navega a la invitación |
 | L5 | Liga de `staging-admin` | Si se toca, abre el navegador, porque la app no la reclama. Si se pega en «Tengo un código», sale el mensaje de otro entorno |
 | L6 | App de pruebas (`.staging`) instalada | Una liga de producción nunca abre la app de pruebas |
+
+## Arranque con /me en 503 temporal
+
+Autorizado por Andrés (2026-12-01); decisión D-P26 de #279.
+
+**Cuándo aplica:** solo al restaurar la sesión y al recuperarla, y solo después de superar la comprobación de origen. Si `/me` responde **503**:
+- **La sesión se conserva**, pero no se envía nada con ella. El cliente de la API no lleva token, y no corren ni la sincronización ni push.
+- **El perfil guardado solo se muestra si es de este mismo token** (por su hash) y de este servidor. Si no lo hay, el estado sigue siendo recuperable y no se inventan datos.
+- **La pantalla dice** «El servicio no está disponible temporalmente», con «Reintentar».
+  - Los textos aprobados son estos dos. Las líneas de sesión y de pendientes son **propuestas**.
+  - Indica cuántos registros esperan sincronización. Nunca lo presenta como falta de internet.
+- **«Reintentar»** vuelve a consultar `/me`:
+  - si responde bien, la app sigue sin reiniciarse;
+  - si responde 401, cierra la sesión como siempre;
+  - si sigue en 503, no cambia nada.
+  - Un doble toque es una sola consulta. **Nada reintenta solo.**
+
+**No cambia:**
+- el 401 y el 403;
+- otros 5xx;
+- un 503 de SMS, KYC o cualquier otra llamada con la sesión ya abierta.
+
+**Pruebas** (`AuthProvider.serviceUnavailable.test.tsx`):
+- perfil válido, sin perfil, perfil de otro token y sesión de otro entorno;
+- 503 persistente, con 10 minutos sin reintentos;
+- recuperación sin reiniciar y 401 al reintentar;
+- doble toque: una sola consulta y una sola recuperación;
+- 403, 502 y 503 de SMS sin cambio.
 
 ## Qué incluye el candidato
 

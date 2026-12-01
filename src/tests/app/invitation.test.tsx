@@ -61,7 +61,7 @@ it("refuses a pasted link of another Afilianet environment, without looking it u
   const screen = await render(<RegisterScreen />);
   await act(async () => fireEvent.changeText(screen.getByLabelText("Código de invitación o enlace"), "https://admin.afilianet.mx/join/org-one/TEST1234"));
   await act(async () => fireEvent.press(screen.getByText("Buscar invitación")));
-  expect(screen.getByText("Esa liga es de otro entorno de Afilianet (pruebas o app pública). Pide a quien te invitó la liga correcta.")).toBeTruthy();
+  expect(screen.getByText("Esa liga no corresponde a esta app. Pide a quien te invitó la liga correcta para esta app.")).toBeTruthy();
   expect(mockPush).not.toHaveBeenCalled();
   expect(resolveCode).not.toHaveBeenCalled();
 });

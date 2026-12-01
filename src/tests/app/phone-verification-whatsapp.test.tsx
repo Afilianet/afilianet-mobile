@@ -76,7 +76,7 @@ function Session({ initial }: { initial: User }) {
     },
     onboardingRoute: null,
     consumeOnboardingRoute: jest.fn(),
-    signOut: jest.fn(), retryOriginCheck: jest.fn(),
+    signOut: jest.fn(), retrySession: jest.fn(),
   };
   return (
     <AuthContext.Provider value={value}>

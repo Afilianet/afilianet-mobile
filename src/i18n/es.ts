@@ -38,6 +38,15 @@ export const es = {
   },
   app: {
     startingUp: "Iniciando...",
+    serviceUnavailable: {
+      // Approved by Andrés (2026-12-01): title and retry. The other lines are PROPOSED.
+      title: "El servicio no está disponible temporalmente",
+      retry: "Reintentar",
+      account: (name: string) => `Tu sesión de ${name} sigue abierta en este teléfono.`,
+      noProfile: "Tu sesión sigue guardada en este teléfono.",
+      pending: (n: number) => (n === 1 ? "1 registro guardado en este teléfono espera sincronización." : `${n} registros guardados en este teléfono esperan sincronización.`),
+      pendingUnknown: "Si tienes registros pendientes, siguen guardados en este teléfono y esperan sincronización.",
+    },
     originUnverified: {
       // Approved by Andrés (2026-12-01).
       title: "No pudimos comprobar la sesión guardada",
@@ -64,7 +73,7 @@ export const es = {
       codeHint: "Puedes pegar el código o el enlace que te compartieron.",
       findInvitation: "Buscar invitación",
       invalidCode: "Revisa el código o enlace de invitación.",
-      otherEnvironmentCode: "Esa liga es de otro entorno de Afilianet (pruebas o app pública). Pide a quien te invitó la liga correcta.",
+      otherEnvironmentCode: "Esa liga no corresponde a esta app. Pide a quien te invitó la liga correcta para esta app.",
       codeNotFound: "No encontramos una invitación disponible con ese código.",
       organizationSearch: "Nombre de la organización",
       search: "Buscar organizaciones",
@@ -76,10 +85,10 @@ export const es = {
       title: "Crea tu cuenta de afiliado",
       invitedBy: (name: string) => `Te invitó ${name}`,
       invalidLink: "Esta liga de referido no está disponible.",
-      // PROPOSED copy (2026-12-01): Andrés approves before release.
+      // Approved by Andrés (2026-12-01).
       otherEnvironment: {
-        title: "Esta liga es de otro entorno de Afilianet",
-        message: "Se creó para la versión de pruebas o para la app pública, y no puede abrirse en esta app. Pide a quien te invitó la liga correcta.",
+        title: "Esta liga no corresponde a esta app",
+        message: "Pide a quien te invitó la liga correcta para esta app.",
         home: "Ir al inicio",
       },
       checkFields: "Completa tu nombre, apellido, correo válido y una contraseña de al menos 8 caracteres.",

@@ -54,7 +54,7 @@ export function isExemptRoute(segments: readonly string[]): boolean {
 }
 
 export interface ResolveRedirectParams {
-  authStatus: "loading" | "signedOut" | "signedIn" | "originUnverified";
+  authStatus: "loading" | "signedOut" | "signedIn" | "originUnverified" | "serviceUnavailable";
   orgStatus: "idle" | "loading" | "ready" | "error";
   hasActiveOrganization: boolean;
   organizationsCount: number;
@@ -86,7 +86,7 @@ export function resolveRedirect({
   privacyReviewBlocking = false,
 }: ResolveRedirectParams): string | null {
   // Nothing navigates while the stored session's server is unconfirmed: RootNavigation shows the retry.
-  if (authStatus === "loading" || authStatus === "originUnverified") return null;
+  if (authStatus === "loading" || authStatus === "originUnverified" || authStatus === "serviceUnavailable") return null;
 
   const inAuthGroup = segments[0] === "(auth)";
   const inJoin = segments[0] === "join";

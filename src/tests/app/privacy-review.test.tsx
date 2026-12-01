@@ -170,7 +170,7 @@ describe("the review screen", () => {
   function auth(current = user): AuthContextValue {
     return {
       status: "signedIn", user: current, error: null, signIn: jest.fn(), register: jest.fn(), registerFromReferral: jest.fn(),
-      refreshUser: jest.fn(), onboardingRoute: null, consumeOnboardingRoute: jest.fn(), signOut: jest.fn(), retryOriginCheck: jest.fn(),
+      refreshUser: jest.fn(), onboardingRoute: null, consumeOnboardingRoute: jest.fn(), signOut: jest.fn(), retrySession: jest.fn(),
     };
   }
   const orgA = { id: "org-a", name: "Organización A" } as OrganizationContextValue["organizations"][number];
@@ -331,7 +331,7 @@ describe("the review screen always has a way out unless the server blocks", () =
   const user = { id: "user-a", first_name: "Carla", last_name: "Prueba" } as AuthContextValue["user"];
   const auth: AuthContextValue = {
     status: "signedIn", user, error: null, signIn: jest.fn(), register: jest.fn(), registerFromReferral: jest.fn(),
-    refreshUser: jest.fn(), onboardingRoute: null, consumeOnboardingRoute: jest.fn(), signOut: jest.fn(), retryOriginCheck: jest.fn(),
+    refreshUser: jest.fn(), onboardingRoute: null, consumeOnboardingRoute: jest.fn(), signOut: jest.fn(), retrySession: jest.fn(),
   };
   const orgA = { id: "org-a", name: "Organización A" } as OrganizationContextValue["organizations"][number];
   const orgB = { id: "org-b", name: "Organización B" } as OrganizationContextValue["organizations"][number];

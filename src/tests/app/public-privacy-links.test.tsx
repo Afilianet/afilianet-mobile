@@ -112,7 +112,7 @@ describe("Without a session", () => {
     global.fetch = fetchSpy as unknown as typeof fetch;
     const value = {
       status: "signedOut", user: null, error: null, signIn: jest.fn(), registerFromReferral: jest.fn(), register: jest.fn(),
-      refreshUser: jest.fn(), onboardingRoute: null, consumeOnboardingRoute: jest.fn(), signOut: jest.fn(), retryOriginCheck: jest.fn(),
+      refreshUser: jest.fn(), onboardingRoute: null, consumeOnboardingRoute: jest.fn(), signOut: jest.fn(), retrySession: jest.fn(),
     } as AuthContextValue;
     const screen = await render(
       <AuthContext.Provider value={value}>

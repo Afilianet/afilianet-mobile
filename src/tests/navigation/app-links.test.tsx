@@ -51,7 +51,7 @@ jest.mock("../../auth/AuthContext", () => ({
     status: mockAuthStatus,
     user: mockAuthStatus === "signedIn" ? { id: "user-1" } : null,
     onboardingRoute: null,
-    retryOriginCheck: jest.fn(),
+    retrySession: jest.fn(),
   }),
 }));
 const ORG = { id: "org-a", name: "Org A", slug: "org-a", status: "active", my_role: "affiliate", my_membership_status: "active", has_affiliate_profile: true };
@@ -117,7 +117,7 @@ describe.each([
 
   it("app cerrada: una liga de pruebas se rechaza y no abre la invitación", async () => {
     await launch("https://staging-admin.afilianet.mx/join/org-1/AFF100");
-    expect(await screen.findByText("Esta liga es de otro entorno de Afilianet")).toBeTruthy();
+    expect(await screen.findByText("Esta liga no corresponde a esta app")).toBeTruthy();
     expect(screen.queryByText(/^unirse:/)).toBeNull();
   });
 
@@ -140,7 +140,7 @@ describe.each([
     await act(async () => {
       mockUrlListener!({ url: "https://staging-admin.afilianet.mx/join/org-3/AFF300" });
     });
-    expect(await screen.findByText("Esta liga es de otro entorno de Afilianet")).toBeTruthy();
+    expect(await screen.findByText("Esta liga no corresponde a esta app")).toBeTruthy();
   });
 });
 

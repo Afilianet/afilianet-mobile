@@ -145,6 +145,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signOut({ tokenRevoked: true });
         return;
       }
+      // A temporary 503 from /me (maintenance, an overloaded server): the session is
+      // kept, but nothing is sent with it until /me answers. The saved profile is
+      // shown only if it is this token's (restoreOfflineUser checks the token's hash;
+      // the server origin was checked above). Only this startup/recovery path: a 503
+      // of SMS, KYC or anything else keeps its own handling.
+      if (isApiError(err) && err.kind === "server" && err.status === 503) {
+        tokenRef.current = null;
+        setUser(await restoreOfflineUser(storedToken));
+        setError(err);
+        setStatus("serviceUnavailable");
+        return;
+      }
       // Offline or server error while restoring: keep the token so the
       // user isn't logged out just for launching without connectivity.
       tokenRef.current = storedToken;
@@ -166,9 +178,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, [restoreSession]);
 
-  const retryOriginCheck = useCallback(async () => {
-    setStatus("loading");
-    await restoreSession();
+  // One recovery at a time: a double tap joins the running one (no second /me, no second session start).
+  const retrying = useRef<Promise<void> | null>(null);
+  const retrySession = useCallback((): Promise<void> => {
+    retrying.current ??= (async () => {
+      setStatus("loading");
+      await restoreSession();
+    })().finally(() => {
+      retrying.current = null;
+    });
+    return retrying.current;
   }, [restoreSession]);
 
   const value = useMemo<AuthContextValue>(
@@ -232,9 +251,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       // Callers sign out by hand: the server calls run (no event can pass as options).
       signOut: () => signOut(),
-      retryOriginCheck,
+      retrySession,
     }),
-    [status, user, error, onboardingRoute, signOut, retryOriginCheck],
+    [status, user, error, onboardingRoute, signOut, retrySession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -65,7 +65,7 @@ function auth(user: User): AuthContextValue {
     refreshUser: jest.fn().mockResolvedValue(user),
     onboardingRoute: null,
     consumeOnboardingRoute: jest.fn(),
-    signOut: jest.fn(), retryOriginCheck: jest.fn(),
+    signOut: jest.fn(), retrySession: jest.fn(),
   };
 }
 

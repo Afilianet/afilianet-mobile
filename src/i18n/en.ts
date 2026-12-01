@@ -18,6 +18,14 @@ export const en = {
   },
   app: {
     startingUp: "Starting up...",
+    serviceUnavailable: {
+      title: "The service is temporarily unavailable",
+      retry: "Try again",
+      account: (name: string) => `Your session as ${name} is still open on this phone.`,
+      noProfile: "Your session is still saved on this phone.",
+      pending: (n: number) => (n === 1 ? "1 record saved on this phone is waiting to sync." : `${n} records saved on this phone are waiting to sync.`),
+      pendingUnknown: "Any pending records are still saved on this phone, waiting to sync.",
+    },
     originUnverified: {
       title: "We couldn't check the saved session",
       message: "For your security, we didn't open the previous session. Your pending records are still saved on this phone.",
@@ -42,7 +50,7 @@ export const en = {
       codeHint: "Paste the code or link shared with you.",
       findInvitation: "Find invitation",
       invalidCode: "Check the invitation code or link.",
-      otherEnvironmentCode: "That link belongs to another Afilianet environment (test or public app). Ask whoever invited you for the right link.",
+      otherEnvironmentCode: "That link isn't for this app. Ask whoever invited you for the right link for this app.",
       codeNotFound: "No available invitation matches this code.",
       organizationSearch: "Organization name",
       search: "Search organizations",
@@ -55,8 +63,8 @@ export const en = {
       invitedBy: (name: string) => `Invited by ${name}`,
       invalidLink: "This referral link is unavailable.",
       otherEnvironment: {
-        title: "This link belongs to another Afilianet environment",
-        message: "It was made for the test version or for the public app, and it can't be opened in this app. Ask whoever invited you for the right link.",
+        title: "This link isn't for this app",
+        message: "Ask whoever invited you for the right link for this app.",
         home: "Go to home",
       },
       checkFields: "Enter your name, a valid email, and a password of at least 8 characters.",

@@ -41,7 +41,7 @@ let auth: AuthContextValue;
 function Capture() {
   const value = useAuth();
   useEffect(() => { auth = value; });
-  return value.status === "originUnverified" ? <OriginUnverifiedState onRetry={value.retryOriginCheck} /> : null;
+  return value.status === "originUnverified" ? <OriginUnverifiedState onRetry={value.retrySession} /> : null;
 }
 
 const fetchSpy = jest.fn();
