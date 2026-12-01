@@ -269,7 +269,7 @@ test("production landing must be exactly the /join page (App Links pathPrefix)",
   assert.ok(!checkDecided(production).some((message) => message.includes("/join")));
 });
 
-test("PROPOSAL staging-apk: staging API, staging variant, telemetry off; the variant never elsewhere", async () => {
+test("staging-apk: staging API, staging variant, telemetry off; the variant never elsewhere", async () => {
   const { readFileSync } = await import("node:fs");
   const profile = JSON.parse(readFileSync(new URL("../eas.json", import.meta.url), "utf8")).build["staging-apk"];
   const env = { EAS_BUILD_PROFILE: "staging-apk", ...profile.env };
