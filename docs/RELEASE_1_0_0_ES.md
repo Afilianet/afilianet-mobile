@@ -59,9 +59,10 @@ Decisión de Andrés (2026-12-01). **Asociados exclusivamente a `com.afilianet.m
 - **Pegar una liga en «Tengo un código»:** una de otro entorno se rechaza con su propio mensaje.
 - **Textos de la pantalla de otro entorno:** propuestos; los aprueba Andrés.
 
-**Admin** (PR #156): sirve `/.well-known/assetlinks.json` solo en `admin.afilianet.mx`, sin sesión; staging-admin responde 404. Las huellas las dio Andrés:
-- `5D:39:74:B9:…:20:CA` es la **clave de subida**: coincide con el certificado que firma el AAB de vc26.
-- `AE:BC:78:CA:…:B8:9F` sería, por descarte, la **clave de firma de Play**. La confirma Andrés en Play Console.
+**Admin** (PR #156): sirve `/.well-known/assetlinks.json` solo en `admin.afilianet.mx`, sin sesión; staging-admin responde 404.
+- Por decisión de Andrés lleva **una sola huella**: `AE:BC:78:CA:…:B8:9F`, la candidata a **clave de firma de la app** de Play App Signing. Andrés la confirma visualmente en Play Console.
+- La huella de la **clave de subida** de EAS (`5D:39:74:B9:…:20:CA`, verificada contra el certificado que firma el AAB de vc26) **no** está en el archivo.
+- **Consecuencia:** un APK firmado solo con la clave de subida (instalado a mano o un build de EAS fuera de Play) no verifica App Links. La prueba en el dispositivo se hace **siempre con una instalación desde Play** (pista interna o cerrada).
 
 **Comprobación del AAB:** `aabcheck_production.py` exige el App Link de `admin.afilianet.mx/join/` con `autoVerify` y que no aparezca `staging-admin`.
 
@@ -69,7 +70,7 @@ Decisión de Andrés (2026-12-01). **Asociados exclusivamente a `com.afilianet.m
 
 | # | Caso | Esperado |
 |---|---|---|
-| L1 | `adb shell pm get-app-links com.afilianet.mobile` tras instalar desde Play | `admin.afilianet.mx: verified` |
+| L1 | `adb shell pm get-app-links com.afilianet.mobile` tras instalar **desde Play** (nunca un APK local: la huella de subida no está en `assetlinks.json`) | `admin.afilianet.mx: verified` |
 | L2 | App cerrada, sin sesión: tocar la liga en Mensajes o WhatsApp | Abre la app (no el navegador) en la invitación; queda pendiente para «Ya tengo cuenta» o el registro |
 | L3 | App cerrada, con sesión | La invitación con «Unirme con mi cuenta»; nada se acepta sin tocarlo |
 | L4 | App abierta en otra pantalla | Navega a la invitación |
