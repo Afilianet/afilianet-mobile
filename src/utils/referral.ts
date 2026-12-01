@@ -1,4 +1,5 @@
 import { config, type AppEnvironment } from "../config/env";
+import { classifyIncomingLink } from "./referralLinks";
 
 // The build's own HTTPS landing (EXPO_PUBLIC_REFERRAL_LANDING_URL) when it has
 // one; staging's known landing otherwise; the installed-app link elsewhere.
@@ -45,10 +46,21 @@ export function canShareReferral(affiliateStatus: string): boolean {
 }
 
 
-/** Read a shared link locally; navigation still uses our scoped registration route. */
-export function parseRegistrationReferral(input: string): { code: string; organizationId?: string } | null {
+/**
+ * Read a typed code or a pasted link locally; navigation still uses our scoped
+ * registration route. An HTTPS link must be this build's own landing: a link of
+ * another Afilianet environment is refused (`otherEnvironment`), never followed.
+ */
+export function parseRegistrationReferral(
+  input: string,
+): { code: string; organizationId?: string } | { otherEnvironment: true } | null {
   const text = input.trim();
   if (/^[A-Za-z0-9_-]{1,64}$/.test(text)) return { code: text };
+  const link = classifyIncomingLink(text);
+  if (link.kind === "join") return { organizationId: link.organizationId, code: link.code };
+  if (link.kind === "otherEnvironment") return { otherEnvironment: true };
+  if (link.kind === "invalid") return null;
+  // The app's own scheme (afilianetmobile://join/{organization}/{code}).
   try {
     const url = new URL(text);
     const parts = [url.hostname, ...url.pathname.split("/")].filter(Boolean);

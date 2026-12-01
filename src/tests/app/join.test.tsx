@@ -192,6 +192,14 @@ describe("Join: later affiliation with the current account", () => {
     expect(mockDismissTo).toHaveBeenCalledWith("/(app)");
   });
 
+  it("opened from an App Link with a session: shows the invitation and accepts NOTHING until the person taps", async () => {
+    const view = await renderMember();
+    expect(view.getByText("Unirme con mi cuenta")).toBeTruthy();
+    expect(start).not.toHaveBeenCalled();
+    expect(accept).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("stops if the session changes while the invitation is being prepared", async () => {
     let resolveStart!: (value: { token: string }) => void;
     start.mockImplementationOnce(() => new Promise((resolve) => { resolveStart = resolve; }));

@@ -64,6 +64,7 @@ export const es = {
       codeHint: "Puedes pegar el código o el enlace que te compartieron.",
       findInvitation: "Buscar invitación",
       invalidCode: "Revisa el código o enlace de invitación.",
+      otherEnvironmentCode: "Esa liga es de otro entorno de Afilianet (pruebas o app pública). Pide a quien te invitó la liga correcta.",
       codeNotFound: "No encontramos una invitación disponible con ese código.",
       organizationSearch: "Nombre de la organización",
       search: "Buscar organizaciones",
@@ -75,6 +76,12 @@ export const es = {
       title: "Crea tu cuenta de afiliado",
       invitedBy: (name: string) => `Te invitó ${name}`,
       invalidLink: "Esta liga de referido no está disponible.",
+      // PROPOSED copy (2026-12-01): Andrés approves before release.
+      otherEnvironment: {
+        title: "Esta liga es de otro entorno de Afilianet",
+        message: "Se creó para la versión de pruebas o para la app pública, y no puede abrirse en esta app. Pide a quien te invitó la liga correcta.",
+        home: "Ir al inicio",
+      },
       checkFields: "Completa tu nombre, apellido, correo válido y una contraseña de al menos 8 caracteres.",
       passwordMismatch: "Las contraseñas no coinciden.",
       alreadyRegistered: "No pudimos crear la cuenta. Si ya tienes una, inicia sesión.",

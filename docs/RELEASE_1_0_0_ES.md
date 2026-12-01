@@ -44,6 +44,38 @@ El contador remoto es **uno por paquete**, no por perfil. Cualquier build de `co
 6. **AAB:** `aabcheck_production.py <aab> <aab vc26> --version-code 27 --firebase-project <id>`. Ninguna FALLA.
 7. Pista **interna** de Play y pruebas físicas F1–F10, antes de producción.
 
+## App Links (`https://admin.afilianet.mx/join/`)
+
+Decisión de Andrés (2026-12-01). **Asociados exclusivamente a `com.afilianet.mobile`.** La URL de aterrizaje elegida es `https://admin.afilianet.mx/join`.
+
+**Mobile (este candidato):**
+- `app.config.js` declara el intent filter `VIEW` con `autoVerify: true` para `https://{host de EXPO_PUBLIC_REFERRAL_LANDING_URL}/join/`, **solo** en el build de producción sin variante.
+  - Staging, `store-beta*`, `.staging` y `.privacytest` no lo declaran.
+  - La barrera exige que la página de aterrizaje termine exactamente en `/join`.
+- `src/app/+native-intent.tsx` (`utils/referralLinks.ts`) recibe la URL completa, con la app cerrada o abierta:
+  - `https://admin.afilianet.mx/join/{organización}/{código}` abre la pantalla de invitación de siempre. **No acepta nada:** la persona toca «Unirme con mi cuenta» o se registra.
+  - Una liga de `staging-admin.afilianet.mx` (otro entorno) lleva a `join/otro-entorno`. No consulta, guarda ni acepta nada.
+  - Cualquier otra HTTPS se ignora; con la app cerrada, arranca en el inicio.
+- **Pegar una liga en «Tengo un código»:** una de otro entorno se rechaza con su propio mensaje.
+- **Textos de la pantalla de otro entorno:** propuestos; los aprueba Andrés.
+
+**Admin** (PR #156): sirve `/.well-known/assetlinks.json` solo en `admin.afilianet.mx`, sin sesión; staging-admin responde 404. Las huellas las dio Andrés:
+- `5D:39:74:B9:…:20:CA` es la **clave de subida**: coincide con el certificado que firma el AAB de vc26.
+- `AE:BC:78:CA:…:B8:9F` sería, por descarte, la **clave de firma de Play**. La confirma Andrés en Play Console.
+
+**Comprobación del AAB:** `aabcheck_production.py` exige el App Link de `admin.afilianet.mx/join/` con `autoVerify` y que no aparezca `staging-admin`.
+
+**Pruebas físicas** (cuando haya AAB en la pista interna y producción esté operativa):
+
+| # | Caso | Esperado |
+|---|---|---|
+| L1 | `adb shell pm get-app-links com.afilianet.mobile` tras instalar desde Play | `admin.afilianet.mx: verified` |
+| L2 | App cerrada, sin sesión: tocar la liga en Mensajes o WhatsApp | Abre la app (no el navegador) en la invitación; queda pendiente para «Ya tengo cuenta» o el registro |
+| L3 | App cerrada, con sesión | La invitación con «Unirme con mi cuenta»; nada se acepta sin tocarlo |
+| L4 | App abierta en otra pantalla | Navega a la invitación |
+| L5 | Liga de `staging-admin` | Si se toca, abre el navegador, porque la app no la reclama. Si se pega en «Tengo un código», sale el mensaje de otro entorno |
+| L6 | App de pruebas (`.staging`) instalada | Una liga de producción nunca abre la app de pruebas |
+
 ## Qué incluye el candidato
 
 **Sobre vc26:**

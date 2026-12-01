@@ -119,3 +119,24 @@ test("store-beta-surveys (vc25): store permissions, the microphone kept because 
   const blocked = resolve({ EAS_BUILD_PROFILE: "store-beta-surveys", ...env }).android.blockedPermissions;
   assert.deepEqual([...blocked].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE"].sort());
 });
+
+test("App Links: only the production build of com.afilianet.mobile declares https://{landing}/join/ with autoVerify", () => {
+  const production = { EAS_BUILD_PROFILE: "production", ...eas.build.production.env, EXPO_PUBLIC_REFERRAL_LANDING_URL: "https://admin.afilianet.mx/join" };
+  const filters = resolve(production).android.intentFilters;
+  assert.deepEqual(filters, [
+    {
+      action: "VIEW",
+      autoVerify: true,
+      data: [{ scheme: "https", host: "admin.afilianet.mx", pathPrefix: "/join/" }],
+      category: ["BROWSABLE", "DEFAULT"],
+    },
+  ]);
+  // No other build may claim production links: staging, store-beta*, the test app, a production build without its landing.
+  const others = [
+    { EAS_BUILD_PROFILE: "store-beta-surveys", ...eas.build["store-beta"].env, ...eas.build["store-beta-surveys"].env },
+    { EAS_BUILD_PROFILE: "staging", ...eas.build.staging.env },
+    { ...production, APP_VARIANT: "staging" },
+    { EAS_BUILD_PROFILE: "production", ...eas.build.production.env },
+  ];
+  for (const env of others) assert.equal(resolve(env).android.intentFilters, undefined, JSON.stringify(env).slice(0, 80));
+});

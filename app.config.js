@@ -19,6 +19,32 @@ const PRIVACY_TEST_IDENTITY = {
   package: "com.afilianet.mobile.privacytest",
 };
 
+// Android App Links (decided by Andrés, 2026-12-01): https://admin.afilianet.mx/join/
+// opens the app, EXCLUSIVELY for com.afilianet.mobile built for production. The
+// host comes from the production referral landing (EXPO_PUBLIC_REFERRAL_LANDING_URL,
+// held to PRODUCTION_DECISIONS by scripts/check-build-env.mjs). No other build
+// (staging, store-beta*, the .staging or .privacytest variants) declares it, so a
+// production link never opens a test app. Verification also needs Admin's
+// /.well-known/assetlinks.json with the Play App Signing SHA-256 (pending).
+function productionAppLinks(env) {
+  if (env.EXPO_PUBLIC_APP_ENV !== "production" || env.APP_VARIANT) return [];
+  let landing;
+  try {
+    landing = new URL(env.EXPO_PUBLIC_REFERRAL_LANDING_URL);
+  } catch {
+    return [];
+  }
+  if (landing.protocol !== "https:") return [];
+  return [
+    {
+      action: "VIEW",
+      autoVerify: true,
+      data: [{ scheme: "https", host: landing.hostname, pathPrefix: `${landing.pathname.replace(/\/+$/, "")}/` }],
+      category: ["BROWSABLE", "DEFAULT"],
+    },
+  ];
+}
+
 function storeBlockedPermissions(env) {
   if (!STORE_PROFILES.has(env.EAS_BUILD_PROFILE) && env.APP_VARIANT !== PRIVACY_TEST_VARIANT) return [];
   const blocked = [
@@ -37,6 +63,7 @@ function storeBlockedPermissions(env) {
 
 module.exports = ({ config }) => {
   const blocked = storeBlockedPermissions(process.env);
+  const appLinks = productionAppLinks(process.env);
   const privacyTest = process.env.APP_VARIANT === PRIVACY_TEST_VARIANT;
   return {
     ...config,
@@ -46,9 +73,11 @@ module.exports = ({ config }) => {
       ...(privacyTest ? { package: PRIVACY_TEST_IDENTITY.package } : {}),
       ...(process.env.GOOGLE_SERVICES_JSON && !privacyTest ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
       ...(blocked.length ? { blockedPermissions: [...(config.android?.blockedPermissions ?? []), ...blocked] } : {}),
+      ...(appLinks.length ? { intentFilters: [...(config.android?.intentFilters ?? []), ...appLinks] } : {}),
     },
   };
 };
 
 module.exports.storeBlockedPermissions = storeBlockedPermissions;
+module.exports.productionAppLinks = productionAppLinks;
 module.exports.PRIVACY_TEST_IDENTITY = PRIVACY_TEST_IDENTITY;

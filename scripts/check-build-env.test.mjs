@@ -259,3 +259,10 @@ test("store-beta-surveys fails with WhatsApp, without either switch, telemetry, 
     assert.ok(validateBuildEnvironment({ ...env, ...change }).length, JSON.stringify(change));
   }
 });
+
+test("production landing must be exactly the /join page (App Links pathPrefix)", () => {
+  const decided = { ...DECIDED, referralLandingUrl: "https://enlaces.afilianet-ficticio.invalid/invitar" };
+  const errors = validateBuildEnvironment({ ...production, EXPO_PUBLIC_REFERRAL_LANDING_URL: decided.referralLandingUrl }, decided);
+  assert.ok(errors.some((message) => message.includes("debe terminar en /join")));
+  assert.ok(!checkDecided(production).some((message) => message.includes("/join")));
+});

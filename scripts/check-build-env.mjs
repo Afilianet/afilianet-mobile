@@ -81,6 +81,10 @@ export function validateBuildEnvironment(env, decisions = PRODUCTION_DECISIONS) 
       if (landing.protocol !== "https:" || landing.username || landing.password || landing.search || landing.hash) {
         errors.push("EXPO_PUBLIC_REFERRAL_LANDING_URL debe ser HTTPS, sin credenciales ni parámetros.");
       }
+      // App Links match "{path}/" (app.config.js): the landing is exactly the /join page.
+      if (landing.pathname.replace(/\/+$/, "") !== "/join") {
+        errors.push("EXPO_PUBLIC_REFERRAL_LANDING_URL de producción debe terminar en /join (App Links: https://{host}/join/{organización}/{código}).");
+      }
       if (/(^|\.)staging[-.]|localhost|\.test$|\.example$|\.ts\.net$/.test(landing.hostname)) {
         errors.push("EXPO_PUBLIC_REFERRAL_LANDING_URL de producción no puede ser de staging, local, de ejemplo ni de la red de pruebas.");
       }

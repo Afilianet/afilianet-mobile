@@ -3,6 +3,11 @@ import RegisterScreen from "../../app/(auth)/invitation";
 import { fetchRegistrationOrganizations, resolveRegistrationCode } from "../../api/endpoints";
 
 const mockPush = jest.fn();
+// A staging build (the links pasted below are staging's own; production's are another environment).
+jest.mock("../../config/env", () => {
+  const actual = jest.requireActual("../../config/env");
+  return { ...actual, config: { ...actual.config, appEnv: "staging", referralLandingUrl: "", apiBaseUrl: "https://staging-api.afilianet.mx" } };
+});
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
 jest.mock("../../api/endpoints", () => ({ fetchRegistrationOrganizations: jest.fn(), resolveRegistrationCode: jest.fn() }));
 const resolveCode = resolveRegistrationCode as jest.Mock;
@@ -49,5 +54,14 @@ it("routes a pasted referral link locally and never opens its website", async ()
   await act(async () => fireEvent.changeText(screen.getByLabelText("Código de invitación o enlace"), "https://staging-admin.afilianet.mx/join/org-one/TEST1234"));
   await act(async () => fireEvent.press(screen.getByText("Buscar invitación")));
   expect(mockPush).toHaveBeenCalledWith("/join/org-one/TEST1234");
+  expect(resolveCode).not.toHaveBeenCalled();
+});
+
+it("refuses a pasted link of another Afilianet environment, without looking it up or opening anything", async () => {
+  const screen = await render(<RegisterScreen />);
+  await act(async () => fireEvent.changeText(screen.getByLabelText("Código de invitación o enlace"), "https://admin.afilianet.mx/join/org-one/TEST1234"));
+  await act(async () => fireEvent.press(screen.getByText("Buscar invitación")));
+  expect(screen.getByText("Esa liga es de otro entorno de Afilianet (pruebas o app pública). Pide a quien te invitó la liga correcta.")).toBeTruthy();
+  expect(mockPush).not.toHaveBeenCalled();
   expect(resolveCode).not.toHaveBeenCalled();
 });
