@@ -114,6 +114,20 @@ export async function countPendingAssistedForUser(sponsorUserId: string): Promis
 }
 
 /**
+ * Drafts of this account, for this API server, that really wait to sync: a
+ * draft the server already refused for good (blocked) is not waiting. Read
+ * locally; nothing is sent.
+ */
+export async function countAssistedAwaitingSync(sponsorUserId: string): Promise<number> {
+  const values = await Promise.all((await ids()).map((id) => secureStorage.get(ITEM_PREFIX + id)));
+  return values.filter((raw) => {
+    if (!raw) return false;
+    const item = JSON.parse(raw) as PendingAssistedEnrollment;
+    return item.sponsorUserId === sponsorUserId && belongsToCurrentServer(item.apiOrigin) && !item.blocked;
+  }).length;
+}
+
+/**
  * Drafts on this phone saved for ANOTHER API server (e.g. the staging beta before
  * this phone updated to the production app), of any account. Only a number:
  * nothing about the person is read out. They are never sent from here.

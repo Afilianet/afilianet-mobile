@@ -21,10 +21,9 @@ export const en = {
     serviceUnavailable: {
       title: "The service is temporarily unavailable",
       retry: "Try again",
-      account: (name: string) => `Your session as ${name} is still open on this phone.`,
-      noProfile: "Your session is still saved on this phone.",
-      pending: (n: number) => (n === 1 ? "1 record saved on this phone is waiting to sync." : `${n} records saved on this phone are waiting to sync.`),
-      pendingUnknown: "Any pending records are still saved on this phone, waiting to sync.",
+      account: (name: string) => `${name}'s session is saved on this phone.`,
+      noProfile: "Your session is saved on this phone.",
+      pending: (n: number) => (n === 1 ? "1 saved record is waiting to sync." : `${n} saved records are waiting to sync.`),
     },
     originUnverified: {
       title: "We couldn't check the saved session",

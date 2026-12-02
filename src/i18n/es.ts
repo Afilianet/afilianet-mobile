@@ -39,13 +39,12 @@ export const es = {
   app: {
     startingUp: "Iniciando...",
     serviceUnavailable: {
-      // Approved by Andrés (2026-12-01): title and retry. The other lines are PROPOSED.
+      // Approved by Andrés (2026-12-01).
       title: "El servicio no está disponible temporalmente",
       retry: "Reintentar",
-      account: (name: string) => `Tu sesión de ${name} sigue abierta en este teléfono.`,
-      noProfile: "Tu sesión sigue guardada en este teléfono.",
-      pending: (n: number) => (n === 1 ? "1 registro guardado en este teléfono espera sincronización." : `${n} registros guardados en este teléfono esperan sincronización.`),
-      pendingUnknown: "Si tienes registros pendientes, siguen guardados en este teléfono y esperan sincronización.",
+      account: (name: string) => `La sesión de ${name} está guardada en este teléfono.`,
+      noProfile: "Tu sesión está guardada en este teléfono.",
+      pending: (n: number) => (n === 1 ? "1 registro guardado espera sincronización." : `${n} registros guardados esperan sincronización.`),
     },
     originUnverified: {
       // Approved by Andrés (2026-12-01).

@@ -90,14 +90,28 @@ describe("arranque con /me en 503 temporal", () => {
     expect(auth.status).toBe("serviceUnavailable");
     expect(auth.user?.first_name).toBe("Carla");
     expect(screen.getByText("El servicio no está disponible temporalmente")).toBeTruthy();
-    expect(screen.getByText("Tu sesión de Carla sigue abierta en este teléfono.")).toBeTruthy();
-    expect(await screen.findByText("1 registro guardado en este teléfono espera sincronización.")).toBeTruthy();
+    expect(screen.getByText("La sesión de Carla está guardada en este teléfono.")).toBeTruthy();
+    expect(await screen.findByText("1 registro guardado espera sincronización.")).toBeTruthy();
     // Never presented as a missing internet connection.
     expect(screen.queryByText(/conexión|internet/i)).toBeNull();
     expect(mockStore.get(TOKEN)).toBe("prod-token");
     expect(mockStore.has(ASSISTED)).toBe(true);
     expect(fetchMe).toHaveBeenCalledTimes(1);
     await expectNoCredentialSent();
+  });
+
+  it("perfil válido sin pendientes que esperen (bloqueados, de otra cuenta o de otro servidor): la línea se omite", async () => {
+    ownSession();
+    mockStore.set(ASSISTED_IDS, JSON.stringify(["blocked", "other-account", "other-server"]));
+    mockStore.set("afn.assisted.pending.blocked", JSON.stringify({ sponsorUserId: "user-1", apiOrigin: PRODUCTION, blocked: { reason: "kyc_unavailable", at: "x" }, input: { client_request_id: "blocked" } }));
+    mockStore.set("afn.assisted.pending.other-account", JSON.stringify({ sponsorUserId: "user-2", apiOrigin: PRODUCTION, input: { client_request_id: "other-account" } }));
+    mockStore.set("afn.assisted.pending.other-server", JSON.stringify({ sponsorUserId: "user-1", apiOrigin: "https://staging-api.afilianet.mx", input: { client_request_id: "other-server" } }));
+    (fetchMe as jest.Mock).mockRejectedValue(UNAVAILABLE());
+    await start();
+    expect(screen.getByText("La sesión de Carla está guardada en este teléfono.")).toBeTruthy();
+    // Let the local count finish before checking that the line stays out.
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(screen.queryByTestId("service-unavailable-pending")).toBeNull();
   });
 
   it("sin perfil guardado: estado recuperable, sin inventar datos", async () => {
@@ -107,8 +121,9 @@ describe("arranque con /me en 503 temporal", () => {
     await start();
     expect(auth.status).toBe("serviceUnavailable");
     expect(auth.user).toBeNull();
-    expect(screen.getByText("Tu sesión sigue guardada en este teléfono.")).toBeTruthy();
-    expect(screen.getByText("Si tienes registros pendientes, siguen guardados en este teléfono y esperan sincronización.")).toBeTruthy();
+    expect(screen.getByText("Tu sesión está guardada en este teléfono.")).toBeTruthy();
+    // Without this account's profile nothing can be counted for it: the line is left out.
+    expect(screen.queryByTestId("service-unavailable-pending")).toBeNull();
     expect(screen.getByText("Reintentar")).toBeTruthy();
   });
 

@@ -84,9 +84,13 @@ Autorizado por Andrés (2026-12-01); decisión D-P26 de #279.
 **Cuándo aplica:** solo al restaurar la sesión y al recuperarla, y solo después de superar la comprobación de origen. Si `/me` responde **503**:
 - **La sesión se conserva**, pero no se envía nada con ella. El cliente de la API no lleva token, y no corren ni la sincronización ni push.
 - **El perfil guardado solo se muestra si es de este mismo token** (por su hash) y de este servidor. Si no lo hay, el estado sigue siendo recuperable y no se inventan datos.
-- **La pantalla dice** «El servicio no está disponible temporalmente», con «Reintentar».
-  - Los textos aprobados son estos dos. Las líneas de sesión y de pendientes son **propuestas**.
-  - Indica cuántos registros esperan sincronización. Nunca lo presenta como falta de internet.
+- **La pantalla dice** «El servicio no está disponible temporalmente», con «Reintentar». Todos los textos están aprobados por Andrés (2026-12-01):
+  - con perfil válido: «La sesión de {nombre} está guardada en este teléfono.»; sin perfil válido: «Tu sesión está guardada en este teléfono.»;
+  - pendientes: «1 registro guardado espera sincronización.» o «{N} registros guardados esperan sincronización.».
+- **El conteo solo incluye registros de esa cuenta y ese servidor que de verdad esperan sincronización:** registros asistidos no bloqueados, y respuestas cuyas respuestas o audio siguen por enviar.
+  - No cuenta bloqueados, audio rechazado, otra cuenta, otro servidor ni origen sin confirmar.
+  - Si el conteo es cero, o no hay perfil válido, la línea se omite.
+- Nunca se presenta como falta de internet.
 - **«Reintentar»** vuelve a consultar `/me`:
   - si responde bien, la app sigue sin reiniciarse;
   - si responde 401, cierra la sesión como siempre;
