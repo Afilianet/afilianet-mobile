@@ -53,6 +53,14 @@ function storeBlockedPermissions(env) {
     // No gallery access; camera photos stay in the app's own cache (FileProvider).
     // WRITE_EXTERNAL_STORAGE stays: expo-image-picker requires it for the camera on Android 7–9.
     "android.permission.READ_EXTERNAL_STORAGE",
+    // Approximate location only (2026-12-01): the optional, one-time location of
+    // identity verification is evidence a reviewer sees; neither the API nor Admin
+    // decides anything with its precision (no threshold, geofence or section).
+    // ACCESS_COARSE_LOCATION stays, so the feature stays: expo-location asks for
+    // both, Android shows the "approximate" choice and the capture reports its
+    // accuracy in metres. Precise location would need Play's ACCESS_FINE_LOCATION
+    // declaration and, targeting API 37+, the location button.
+    "android.permission.ACCESS_FINE_LOCATION",
   ];
   if (env.EXPO_PUBLIC_SURVEYS_PREVIEW === "0") {
     // The survey interview recorder is the only feature that records or routes audio.

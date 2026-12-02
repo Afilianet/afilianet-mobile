@@ -109,6 +109,41 @@ Autorizado por Andrés (2026-12-01); decisión D-P26 de #279.
 - doble toque: una sola consulta y una sola recuperación;
 - 403, 502 y 503 de SMS sin cambio.
 
+## Ubicación: solo aproximada (Play pide justificar ACCESS_FINE_LOCATION)
+
+**Hechos verificados (2026-12-01):**
+- **vc26** (AAB `e9c901ac…`): targetSdk 36. Declara `ACCESS_COARSE_LOCATION` **y** `ACCESS_FINE_LOCATION`, las dos del plugin `expo-location`.
+- **Candidato 27:** el mismo React Native (`targetSdk = "36"` en `node_modules/react-native/gradle/libs.versions.toml`). Con este cambio declara solo `ACCESS_COARSE_LOCATION`. El targetSdk real se confirma con `aabcheck_production.py` en el AAB.
+- **Uso en la app** (`src/utils/geolocation.ts`):
+  - una sola posición, en primer plano, durante la verificación de identidad (propia o asistida);
+  - opcional, con «Continuar sin ubicación»;
+  - `Accuracy.Balanced`; sin `watchPosition`, sin segundo plano y sin geocodificación.
+- **API** (API-70, solo lectura, main `97efbda`):
+  - un único `POST …/steps/{step}/geolocation` del paso `identity_document`, solo de inserción, que no cambia el estado del caso;
+  - **ninguna** regla usa la precisión: sin umbral, geocerca, sección ni cruce con el domicilio;
+  - acepta `accuracy_meters` de 0 a 100 000 m.
+- **Admin:** la muestra al revisor (coordenadas, «Precisión aproximada» en m, mapa y colonia/CP aproximados). Ninguna regla de aprobación la usa.
+
+**Conclusión:** la función se conserva con ubicación aproximada y la verificación de identidad no pierde ninguna regla.
+- Con la aproximada (unos 1–3 km), el municipio y el estado siguen siendo útiles, pero la colonia y el CP dejan de ser fiables.
+- Admin debería indicarlo o dibujar el radio de precisión, porque ya recibe los metros. Lo decide Andrés con Admin.
+
+**Cambio:** `app.config.js` bloquea `ACCESS_FINE_LOCATION` en los builds de tienda y en producción, y conserva `ACCESS_COARSE_LOCATION`.
+- `expo-location` pide las dos. Android, sin la precisa declarada, solo ofrece la aproximada, y `granted` refleja la aproximada (`getForegroundPermissionsAsync` en `LocationModule.kt`).
+- La captura informa su precisión real en metros.
+- Sin cambios: el código de captura, los textos y el carácter opcional.
+- **Pruebas:**
+  - `app-config`: tienda y producción bloquean la precisa y conservan la aproximada;
+  - `geolocation.test.ts`: un permiso aproximado captura una posición con su precisión, y la negativa sigue siendo opcional.
+- **Prueba física pendiente:** en Android 12+ el diálogo solo ofrece «Aproximada», la captura llega y Admin muestra la precisión en metros.
+
+**Play:**
+- La declaración de `ACCESS_FINE_LOCATION` es obligatoria desde el 27-01-2027 para toda app que la pida, sin importar el targetSdk.
+- El botón de ubicación es obligatorio para las apps con targetSdk 37+ que pidan la precisa para acciones puntuales.
+- **Con este cambio, la 27 no pide `ACCESS_FINE_LOCATION`:** no necesita esa declaración ni el botón.
+- Mientras la vc26 siga activa en Alpha, Play mantiene la petición. La respuesta está en la nota `ubicacion-play-2026-12-01.md`.
+- **Seguridad de los datos:** cuando no quede ninguna versión activa con la ubicación precisa, la ubicación pasa a declararse como **aproximada**.
+
 ## Qué incluye el candidato
 
 **Sobre vc26:**
