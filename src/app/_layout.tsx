@@ -22,6 +22,7 @@ import { ServiceUnavailableState } from "../components/ServiceUnavailableState";
 import { LoadingState } from "../components/LoadingState";
 import { isExemptRoute, resolveRedirect } from "../navigation/rootNavigationGuard";
 import { initSentry } from "../services/sentry";
+import { sweepOrphanRecordings } from "../features/surveys/orphanRecordings";
 import { OrganizationProvider } from "../state/OrganizationProvider";
 import { reviewBlocks, syncPrivacyReview, usePrivacyReview } from "../state/privacyReview";
 import { fetchMyPrivacy, myPrivacyKey } from "../api/privacy";
@@ -29,6 +30,10 @@ import { useApiQuery } from "../hooks/useApiQuery";
 import { useOrganization } from "../state/OrganizationContext";
 
 initSentry();
+
+// Before any screen can start a recording: unencrypted interview audio left by a
+// recording the system killed is removed (see orphanRecordings.ts).
+sweepOrphanRecordings();
 
 // Held until the official Manrope/JetBrains Mono weights are loaded, so the
 // app never flashes system-font text -- see src/design-system/README.md.

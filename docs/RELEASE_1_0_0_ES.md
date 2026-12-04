@@ -164,3 +164,5 @@ Autorizado por Andrés (2026-12-01); decisión D-P26 de #279.
 - **El módulo electoral y los escenarios simulados** viven en la API, el Admin y un consumidor en el servidor. Mobile no tiene nada que mostrar ni consumir.
 - **Audio en el teléfono:** cifrado, como máximo 300 MB por cuenta y organización, y se borra cuando el servidor confirma que lo recibió. La retención en el servidor (`SURVEY_AUDIO_RETENTION_DAYS`) la fija la API en #279.
 - **Play:** «Audio» se mantiene en Seguridad de los datos. Ya no se quita tras el corte.
+- **Grabación cortada por el sistema:** si la app se cierra mientras graba, el archivo sin cifrar que deja expo-audio en la caché (`Audio/` en Android, `ExpoAudio/` en iOS) se borra al siguiente arranque, antes de que pueda empezar otra grabación (`src/features/surveys/orphanRecordings.ts`). Las respuestas del borrador no se tocan; ese audio no se recupera.
+- **SMS apagado al pedir otro código para el número pendiente:** se muestra «Por ahora no podemos enviar mensajes SMS. Inténtalo más tarde.», no «no se guardó el número», porque ese número sí sigue guardado como pendiente.

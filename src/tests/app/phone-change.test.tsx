@@ -134,6 +134,17 @@ describe("Confirmar el número pendiente", () => {
     expect(view.getByText("Podrás pedir otro código en 42 s")).toBeTruthy();
   });
 
+  it("SMS switched off while asking again for the pending number: never says the number was not saved", async () => {
+    patch.mockRejectedValueOnce(new ApiError("server", "x", 503, undefined, { reason: "sms_unavailable" }));
+    const view = await mount(pendingUser);
+    await press(view, "Pedir otro código");
+    expect(view.getByText("Por ahora no podemos enviar mensajes SMS. Inténtalo más tarde.")).toBeTruthy();
+    expect(view.queryByText(/no se guardó el número/)).toBeNull();
+    // The pending number and the code field are still there.
+    expect(view.getByText("+52 55 1234 5678")).toBeTruthy();
+    expect(view.getByLabelText("Código de verificación")).toBeTruthy();
+  });
+
   it("a daily cap answered by the API (422 daily_limit_reached, if served): clear copy", async () => {
     patch.mockRejectedValueOnce(new ApiError("validation", "x", 422, undefined, { reason: "daily_limit_reached" }));
     const view = await mount(pendingUser);

@@ -66,7 +66,10 @@ export function PhoneChangeCard({ user, refreshUser }: { user: User; refreshUser
         // The API's own Spanish, on the field: invalid, or already used by another account.
         setFieldError(Array.isArray(field) ? String(field[0]) : String(field));
       } else {
-        setError(isSmsUnavailable(cause) ? copy.smsUnavailableNothingSaved : accessErrorMessage(cause));
+        // Asking again for the pending number: that number was saved earlier and stays pending,
+        // so «no se guardó el número» would be false there; only a NEW number was not saved.
+        const unavailable = target === pending ? strings.access.errors.smsUnavailable : copy.smsUnavailableNothingSaved;
+        setError(isSmsUnavailable(cause) ? unavailable : accessErrorMessage(cause));
       }
     } finally {
       if (mounted.current) setBusy(false);
