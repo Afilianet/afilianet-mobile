@@ -165,4 +165,9 @@ Autorizado por Andrés (2026-12-01); decisión D-P26 de #279.
 - **Audio en el teléfono:** cifrado, como máximo 300 MB por cuenta y organización, y se borra cuando el servidor confirma que lo recibió. La retención en el servidor (`SURVEY_AUDIO_RETENTION_DAYS`) la fija la API en #279.
 - **Play:** «Audio» se mantiene en Seguridad de los datos. Ya no se quita tras el corte.
 - **Grabación cortada por el sistema:** si la app se cierra mientras graba, el archivo sin cifrar que deja expo-audio en la caché (`Audio/` en Android, `ExpoAudio/` en iOS) se borra al siguiente arranque, antes de que pueda empezar otra grabación (`src/features/surveys/orphanRecordings.ts`). Las respuestas del borrador no se tocan; ese audio no se recupera.
+- **Subida de audio sin duplicados ni reintentos sin fin** (contrato de API-70, 2026-12-04):
+  - si los bytes llegaron pero se perdió la confirmación, el siguiente intento solo confirma ese mismo id de audio; no abre otra sesión ni vuelve a subir;
+  - si una sesión responde `status: "uploaded"` (API #206, en borrador), no se sube nada: ya está en el servidor;
+  - `verification_failed` u `object_not_found`: un solo reintento con sesión nueva; si vuelve a fallar, el audio queda rechazado y se conserva en el teléfono; las respuestas ya llegaron;
+  - `audio_already_uploaded`: rechazado al momento, sin bucle.
 - **SMS apagado al pedir otro código para el número pendiente:** se muestra «Por ahora no podemos enviar mensajes SMS. Inténtalo más tarde.», no «no se guardó el número», porque ese número sí sigue guardado como pendiente.

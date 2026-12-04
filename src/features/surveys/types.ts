@@ -111,8 +111,13 @@ export interface AudioConfig {
 
 export interface AudioUploadSession {
   id: string;
-  url: string;
-  method: string;
-  headers: Record<string, string>;
-  expires_at: string;
+  /**
+   * API #206 (draft): "uploaded" when the response already holds this same audio;
+   * then no URL is issued and nothing is to be sent. Absent before #206.
+   */
+  status?: "pending_upload" | "uploaded";
+  url: string | null;
+  method: string | null;
+  headers: Record<string, string> | null;
+  expires_at: string | null;
 }

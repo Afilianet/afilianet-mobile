@@ -88,7 +88,22 @@ export function createApiSurveySource(): SurveySource {
       assertCurrent();
       sameServer();
       const response = uuid(input.responseId, "response");
-      // A NEW session on every attempt: the server reuses a still-fresh pending one.
+      const confirm = async (audio: string) => {
+        // Idempotent: confirming twice is a 200. The server verifies size and type itself.
+        assertCurrent();
+        sameServer();
+        await apiRequest(`${base}/responses/${response}/audio/${audio}/complete`, {
+          method: "POST",
+          body: { duration_seconds: input.durationSeconds, interrupted: input.interrupted },
+        });
+      };
+      // The bytes already landed in an earlier attempt and only the confirmation was lost:
+      // confirm the SAME audio id. A new session would PUT again over the object (API-70, 2026-12-04).
+      if (input.uploadedAudioId && isUuid(input.uploadedAudioId)) {
+        await confirm(id(input.uploadedAudioId));
+        return;
+      }
+      // Otherwise a new session: the server reuses a still-fresh pending one.
       const { data: session } = await apiRequest<{ data: AudioUploadSession }>(`${base}/responses/${response}/audio/uploads`, {
         method: "POST",
         body: { mime_type: input.mimeType, size: input.bytes.byteLength },
@@ -97,6 +112,9 @@ export function createApiSurveySource(): SurveySource {
       // The server's own upload id: if it is malformed that is a server fault, retried later, never the record's.
       if (!isUuid(session.id)) throw new ApiError("server", "No se pudo subir el audio.");
       const audio = id(session.id);
+      // API #206: the response already holds this audio; nothing to send or confirm.
+      if (session.status === "uploaded") return;
+      if (!session.url) throw new ApiError("server", "No se pudo subir el audio.");
       let upload: Response;
       try {
         upload = await expoFetch(session.url, {
@@ -108,13 +126,9 @@ export function createApiSurveySource(): SurveySource {
         throw new ApiError("offline", "No se pudo subir el audio.");
       }
       if (!upload.ok) throw new ApiError("server", "No se pudo subir el audio.", upload.status);
-      // Idempotent: confirming twice is a 200. The server verifies size and type itself.
       assertCurrent();
-      sameServer();
-      await apiRequest(`${base}/responses/${response}/audio/${audio}/complete`, {
-        method: "POST",
-        body: { duration_seconds: input.durationSeconds, interrupted: input.interrupted },
-      });
+      await input.onUploaded?.(session.id);
+      await confirm(audio);
     },
   };
 }
