@@ -14,7 +14,7 @@ export const PRODUCTION_DECISIONS = Object.freeze({
 export function validateBuildEnvironment(env, decisions = PRODUCTION_DECISIONS) {
   const errors = [];
   const appEnv = env.EXPO_PUBLIC_APP_ENV;
-  const expected = { production: "production", staging: "staging", "development-staging": "staging", "store-beta": "staging", "store-beta-apk": "staging", "store-beta-surveys": "staging", "demo-apk": "staging", "privacy-test-apk": "internal", internal: "internal", development: "development" };
+  const expected = { production: "production", staging: "staging", "development-staging": "staging", "store-beta": "staging", "store-beta-apk": "staging", "store-beta-surveys": "staging", "demo-apk": "staging", "staging-apk": "staging", "privacy-test-apk": "internal", internal: "internal", development: "development" };
   if (!["development", "internal", "staging", "production"].includes(appEnv)) {
     errors.push("Define EXPO_PUBLIC_APP_ENV explícitamente.");
   }
@@ -50,12 +50,21 @@ export function validateBuildEnvironment(env, decisions = PRODUCTION_DECISIONS) 
     if (env.EXPO_PUBLIC_PHONE_WHATSAPP !== "0") errors.push("store-beta-surveys es un AAB de Play: requiere EXPO_PUBLIC_PHONE_WHATSAPP=\"0\".");
     if (env.APP_VARIANT) errors.push("store-beta-surveys es la misma app que la beta: sin APP_VARIANT.");
   }
+  // Adopted (Andrés, 2026-12-01): staging as its own app (com.afilianet.mobile.staging), never the Play package. See docs/STAGING_PACKAGE_ES.md.
+  if ((env.EAS_BUILD_PROFILE === "staging-apk") !== (env.APP_VARIANT === "staging")) {
+    errors.push("APP_VARIANT=\"staging\" solo y siempre con el perfil staging-apk.");
+  }
+  if (env.EAS_BUILD_PROFILE === "staging-apk") {
+    if (env.EXPO_PUBLIC_SURVEYS_PREVIEW === undefined) errors.push("staging-apk debe decidir EXPO_PUBLIC_SURVEYS_PREVIEW (\"0\" o \"1\") explícitamente.");
+    if (env.EXPO_PUBLIC_PHONE_WHATSAPP !== "0") errors.push("staging-apk requiere EXPO_PUBLIC_PHONE_WHATSAPP=\"0\" hasta que se decida otra cosa.");
+    if (env.SENTRY_AUTH_TOKEN) errors.push("staging-apk no debe recibir SENTRY_AUTH_TOKEN.");
+  }
   if (env.EAS_BUILD_PROFILE === "demo-apk" && env.APP_VARIANT) {
     errors.push("demo-apk es la misma app que la beta: sin APP_VARIANT.");
   }
   // The store beta's privacy notice describes no diagnostics or analytics. This runs on the
   // EAS worker with the merged environment, so a DSN or key inherited from an EAS environment fails the build.
-  if (["store-beta", "store-beta-apk", "store-beta-surveys", "demo-apk", "privacy-test-apk", "production"].includes(env.EAS_BUILD_PROFILE)) {
+  if (["store-beta", "store-beta-apk", "store-beta-surveys", "demo-apk", "privacy-test-apk", "staging-apk", "production"].includes(env.EAS_BUILD_PROFILE)) {
     if (env.EXPO_PUBLIC_SENTRY_ENABLED !== "0") errors.push(`${env.EAS_BUILD_PROFILE} requiere EXPO_PUBLIC_SENTRY_ENABLED="0".`);
     // eas.json rejects empty values: "disabled" is the only accepted override of the environment's DSN.
     if (![undefined, "", "disabled"].includes(env.EXPO_PUBLIC_SENTRY_DSN)) errors.push(`${env.EAS_BUILD_PROFILE} requiere EXPO_PUBLIC_SENTRY_DSN ausente o "disabled".`);
@@ -124,7 +133,7 @@ export function validateBuildEnvironment(env, decisions = PRODUCTION_DECISIONS) 
       if (!decisions.apiOrigin) errors.push("Producción sin dominio de API decidido y confirmado por Infra (D7): no se compila.");
       else if (url.origin !== decisions.apiOrigin) errors.push(`Producción requiere ${decisions.apiOrigin}; no uses staging, direcciones locales ni ejemplos.`);
     }
-    if (["staging", "store-beta", "store-beta-apk", "store-beta-surveys", "demo-apk", "development-staging"].includes(env.EAS_BUILD_PROFILE) && url.origin !== "https://staging-api.afilianet.mx") {
+    if (["staging", "store-beta", "store-beta-apk", "store-beta-surveys", "demo-apk", "development-staging", "staging-apk"].includes(env.EAS_BUILD_PROFILE) && url.origin !== "https://staging-api.afilianet.mx") {
       errors.push("El perfil de pruebas requiere https://staging-api.afilianet.mx.");
     }
     if (env.EAS_BUILD_PROFILE === "privacy-test-apk" && url.origin !== PRIVACY_TEST_ORIGIN) {

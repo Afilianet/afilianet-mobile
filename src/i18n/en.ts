@@ -39,6 +39,10 @@ export const en = {
       surveyDrafts: (n: number) => (n === 1 ? "1 survey draft" : `${n} survey drafts`),
       join: (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0] ?? ""),
     },
+    testBuild: {
+      label: "TEST",
+      accessibilityLabel: "Test build connected to the test server. Not the public app.",
+    },
   },
   auth: {
     registration: {

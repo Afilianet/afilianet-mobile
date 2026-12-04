@@ -16,6 +16,7 @@ import { pendingReferralPath, usePendingReferral } from "../auth/pendingReferral
 import { useAuth } from "../auth/AuthContext";
 import { PushLifecycle } from "../components/PushLifecycle";
 import { AppErrorBoundary } from "../components/AppErrorBoundary";
+import { EnvironmentRibbon } from "../components/EnvironmentRibbon";
 import { ErrorState } from "../components/ErrorState";
 import { OriginUnverifiedState } from "../components/OriginUnverifiedState";
 import { ServiceUnavailableState } from "../components/ServiceUnavailableState";
@@ -77,6 +78,7 @@ export default function RootLayout() {
             <OrganizationProvider>
               <PushLifecycle />
               <RootNavigation />
+              <EnvironmentRibbon />
             </OrganizationProvider>
           </AuthProvider>
         </QueryClientProvider>
