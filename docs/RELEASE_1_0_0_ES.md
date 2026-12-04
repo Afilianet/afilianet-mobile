@@ -154,4 +154,13 @@ Autorizado por Andrés (2026-12-01); decisión D-P26 de #279.
   - «No pudimos comprobar la sesión guardada» / «Por seguridad, no abrimos la sesión anterior. Tus registros pendientes siguen guardados en este teléfono.» / «Reintentar».
   - «Hay registros pendientes de la versión de pruebas» y su texto.
 
-**Alcance:** el perfil `production` hoy deja fuera encuestas y audio, WhatsApp y comercio. **Las exclusiones funcionales no están aprobadas.** Cambiar cualquiera de ellas modifica la barrera o el código y requiere repetir las comprobaciones.
+**Alcance del primer lanzamiento (decidido por Andrés, 2026-12-04):**
+- **Entran:** SMS, encuestas con audio, módulo electoral, escenarios simulados, afiliación y KYC.
+- **Quedan fuera:** comercio y finanzas (`releaseFeatures.commerce=false`, sin cambios).
+- **En Mobile:**
+  - el perfil `production` enciende las encuestas con datos reales del servidor (`EXPO_PUBLIC_SURVEYS_PREVIEW=1`, `EXPO_PUBLIC_SURVEYS_SOURCE=api`) y la barrera exige exactamente eso;
+  - el AAB conserva `RECORD_AUDIO` y `MODIFY_AUDIO_SETTINGS`, y sigue bloqueando `ACCESS_FINE_LOCATION`;
+  - WhatsApp sigue apagado; el código se pide por SMS.
+- **El módulo electoral y los escenarios simulados** viven en la API, el Admin y un consumidor en el servidor. Mobile no tiene nada que mostrar ni consumir.
+- **Audio en el teléfono:** cifrado, como máximo 300 MB por cuenta y organización, y se borra cuando el servidor confirma que lo recibió. La retención en el servidor (`SURVEY_AUDIO_RETENTION_DAYS`) la fija la API en #279.
+- **Play:** «Audio» se mantiene en Seguridad de los datos. Ya no se quita tras el corte.

@@ -11,7 +11,8 @@ const production = {
   EAS_BUILD_PROFILE: "production",
   EXPO_PUBLIC_APP_ENV: "production",
   EXPO_PUBLIC_API_BASE_URL: DECIDED.apiOrigin,
-  EXPO_PUBLIC_SURVEYS_PREVIEW: "0",
+  EXPO_PUBLIC_SURVEYS_PREVIEW: "1",
+  EXPO_PUBLIC_SURVEYS_SOURCE: "api",
   EXPO_PUBLIC_SENTRY_ENABLED: "0",
   SENTRY_DISABLE_AUTO_UPLOAD: "true",
   GOOGLE_SERVICES_JSON: "/tmp/google-services.json",
@@ -194,7 +195,7 @@ test("production as committed in eas.json lacks exactly the undecided values: AP
   assert.ok(errors.some((error) => error.includes("EXPO_PUBLIC_API_BASE_URL")));
   assert.ok(errors.some((error) => error.includes("GOOGLE_SERVICES_JSON")));
   assert.ok(errors.some((error) => error.includes("EXPO_PUBLIC_REFERRAL_LANDING_URL")));
-  // Everything else is already explicit there: telemetry off, no surveys, no WhatsApp.
+  // Everything else is already explicit there: telemetry off, surveys from the API, no WhatsApp.
   assert.deepEqual(checkDecided({
     EAS_BUILD_PROFILE: "production", ...profile.env,
     EXPO_PUBLIC_API_BASE_URL: production.EXPO_PUBLIC_API_BASE_URL,
@@ -206,7 +207,8 @@ test("production as committed in eas.json lacks exactly the undecided values: AP
 test("production rejects incomplete or contradictory configuration", () => {
   assert.deepEqual(checkDecided(production), []);
   const broken = [
-    { EXPO_PUBLIC_SURVEYS_PREVIEW: undefined }, { EXPO_PUBLIC_SURVEYS_PREVIEW: "1" },
+    { EXPO_PUBLIC_SURVEYS_PREVIEW: undefined }, { EXPO_PUBLIC_SURVEYS_PREVIEW: "0" },
+    { EXPO_PUBLIC_SURVEYS_SOURCE: undefined }, { EXPO_PUBLIC_SURVEYS_SOURCE: "fixture" },
     { EXPO_PUBLIC_PHONE_WHATSAPP: "1" },
     { EXPO_PUBLIC_SENTRY_ENABLED: undefined }, { EXPO_PUBLIC_SENTRY_ENABLED: "1" },
     { EXPO_PUBLIC_SENTRY_DSN: "https://k@o1.ingest.sentry.io/1" }, { EXPO_PUBLIC_POSTHOG_API_KEY: "phc_x" },

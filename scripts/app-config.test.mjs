@@ -40,9 +40,10 @@ test("audio stays whenever surveys may be on, even in a store build", () => {
   }
 });
 
-test("the publishable production build drops the same permissions as the store beta", () => {
+test("the publishable production build keeps the microphone for surveys and drops precise location", () => {
   const blocked = resolve({ EAS_BUILD_PROFILE: "production", ...eas.build.production.env }).android.blockedPermissions;
-  assert.deepEqual([...blocked].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.ACCESS_FINE_LOCATION", ...AUDIO].sort());
+  assert.deepEqual([...blocked].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.ACCESS_FINE_LOCATION"].sort());
+  for (const permission of AUDIO) assert.ok(!blocked.includes(permission), permission);
 });
 
 test("development, staging and local builds keep their manifest unchanged", () => {
