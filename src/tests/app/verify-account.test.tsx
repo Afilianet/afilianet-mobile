@@ -47,7 +47,7 @@ function auth(user: User, overrides: Partial<AuthContextValue> = {}): AuthContex
     refreshUser: jest.fn().mockResolvedValue(user),
     onboardingRoute: null,
     consumeOnboardingRoute: jest.fn(),
-    signOut: jest.fn(),
+    signOut: jest.fn(), retrySession: jest.fn(),
     ...overrides,
   };
 }

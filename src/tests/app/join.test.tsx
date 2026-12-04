@@ -38,7 +38,7 @@ const auth: AuthContextValue = {
   error: null,
   signIn: jest.fn(),
   registerFromReferral: register, register: jest.fn(), refreshUser: jest.fn(), onboardingRoute: null, consumeOnboardingRoute: jest.fn(),
-  signOut: jest.fn(),
+  signOut: jest.fn(), retrySession: jest.fn(),
 };
 
 beforeEach(() => {
@@ -142,7 +142,7 @@ describe("Join: later affiliation with the current account", () => {
   const refresh = jest.fn();
 
   function memberAuth(user: User = MEMBER): AuthContextValue {
-    return { ...auth, status: "signedIn", user, signOut: jest.fn() };
+    return { ...auth, status: "signedIn", user, signOut: jest.fn(), retrySession: jest.fn() };
   }
 
   function orgs(organizations: OrganizationContextValue["organizations"] = []): OrganizationContextValue {
@@ -190,6 +190,14 @@ describe("Join: later affiliation with the current account", () => {
     expect(clearPendingReferral).toHaveBeenCalled();
     expect(refresh).toHaveBeenCalled();
     expect(mockDismissTo).toHaveBeenCalledWith("/(app)");
+  });
+
+  it("opened from an App Link with a session: shows the invitation and accepts NOTHING until the person taps", async () => {
+    const view = await renderMember();
+    expect(view.getByText("Unirme con mi cuenta")).toBeTruthy();
+    expect(start).not.toHaveBeenCalled();
+    expect(accept).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("stops if the session changes while the invitation is being prepared", async () => {

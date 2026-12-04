@@ -64,7 +64,10 @@ export function validateBuildEnvironment(env, decisions = PRODUCTION_DECISIONS) 
   // The publishable profile: everything the MVP needs must be there, explicitly, or the build stops.
   // Nothing here supplies a value; each comes from eas.json or the EAS "production" environment.
   if (env.EAS_BUILD_PROFILE === "production") {
-    if (env.EXPO_PUBLIC_SURVEYS_PREVIEW !== "0") errors.push("production requiere EXPO_PUBLIC_SURVEYS_PREVIEW=\"0\" (encuestas fuera del MVP).");
+    // Surveys with audio are in the first release (Andrés, 2026-12-04): real server data only, never fixtures.
+    if (env.EXPO_PUBLIC_SURVEYS_PREVIEW !== "1" || env.EXPO_PUBLIC_SURVEYS_SOURCE !== "api") {
+      errors.push("production requiere EXPO_PUBLIC_SURVEYS_PREVIEW=\"1\" y EXPO_PUBLIC_SURVEYS_SOURCE=\"api\" (encuestas con audio en el primer lanzamiento).");
+    }
     // SMS is the MVP channel; WhatsApp waits for API #79.
     if (env.EXPO_PUBLIC_PHONE_WHATSAPP === "1") errors.push("production no activa WhatsApp: el MVP usa SMS (API #79 sin fusionar).");
     if (env.SENTRY_DISABLE_AUTO_UPLOAD !== "true") errors.push("production requiere SENTRY_DISABLE_AUTO_UPLOAD=\"true\".");
@@ -80,6 +83,10 @@ export function validateBuildEnvironment(env, decisions = PRODUCTION_DECISIONS) 
     if (landing) {
       if (landing.protocol !== "https:" || landing.username || landing.password || landing.search || landing.hash) {
         errors.push("EXPO_PUBLIC_REFERRAL_LANDING_URL debe ser HTTPS, sin credenciales ni parámetros.");
+      }
+      // App Links match "{path}/" (app.config.js): the landing is exactly the /join page.
+      if (landing.pathname.replace(/\/+$/, "") !== "/join") {
+        errors.push("EXPO_PUBLIC_REFERRAL_LANDING_URL de producción debe terminar en /join (App Links: https://{host}/join/{organización}/{código}).");
       }
       if (/(^|\.)staging[-.]|localhost|\.test$|\.example$|\.ts\.net$/.test(landing.hostname)) {
         errors.push("EXPO_PUBLIC_REFERRAL_LANDING_URL de producción no puede ser de staging, local, de ejemplo ni de la red de pruebas.");

@@ -46,7 +46,7 @@ const USER = {
 function auth(user: User): AuthContextValue {
   return {
     status: "signedIn", user, error: null, signIn: jest.fn(), register: jest.fn(), registerFromReferral: jest.fn(),
-    refreshUser: jest.fn().mockResolvedValue(user), onboardingRoute: null, consumeOnboardingRoute: jest.fn(), signOut: jest.fn(),
+    refreshUser: jest.fn().mockResolvedValue(user), onboardingRoute: null, consumeOnboardingRoute: jest.fn(), signOut: jest.fn(), retrySession: jest.fn(),
   };
 }
 

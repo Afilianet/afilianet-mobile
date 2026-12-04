@@ -38,6 +38,30 @@ export const es = {
   },
   app: {
     startingUp: "Iniciando...",
+    serviceUnavailable: {
+      // Approved by Andrés (2026-12-01).
+      title: "El servicio no está disponible temporalmente",
+      retry: "Reintentar",
+      account: (name: string) => `La sesión de ${name} está guardada en este teléfono.`,
+      noProfile: "Tu sesión está guardada en este teléfono.",
+      pending: (n: number) => (n === 1 ? "1 registro guardado espera sincronización." : `${n} registros guardados esperan sincronización.`),
+    },
+    originUnverified: {
+      // Approved by Andrés (2026-12-01).
+      title: "No pudimos comprobar la sesión guardada",
+      message: "Por seguridad, no abrimos la sesión anterior. Tus registros pendientes siguen guardados en este teléfono.",
+      retry: "Reintentar",
+    },
+    foreignPending: {
+      // Approved by Andrés (2026-12-01).
+      title: "Hay registros pendientes de la versión de pruebas",
+      body: (parts: string) => `Este teléfono guarda ${parts} de la versión de pruebas de Afilianet. Esta app no los envía ni los borra.`,
+      recovery: "Antes de desinstalar la app o borrar sus datos, avisa a quien coordina tus pruebas para recuperarlos.",
+      assisted: (n: number) => (n === 1 ? "1 registro asistido" : `${n} registros asistidos`),
+      surveyResponses: (n: number) => (n === 1 ? "1 respuesta de encuesta" : `${n} respuestas de encuesta`),
+      surveyDrafts: (n: number) => (n === 1 ? "1 borrador de encuesta" : `${n} borradores de encuesta`),
+      join: (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}` : parts[0] ?? ""),
+    },
   },
   auth: {
     registration: {
@@ -48,6 +72,7 @@ export const es = {
       codeHint: "Puedes pegar el código o el enlace que te compartieron.",
       findInvitation: "Buscar invitación",
       invalidCode: "Revisa el código o enlace de invitación.",
+      otherEnvironmentCode: "Esa liga no corresponde a esta app. Pide a quien te invitó la liga correcta para esta app.",
       codeNotFound: "No encontramos una invitación disponible con ese código.",
       organizationSearch: "Nombre de la organización",
       search: "Buscar organizaciones",
@@ -59,6 +84,12 @@ export const es = {
       title: "Crea tu cuenta de afiliado",
       invitedBy: (name: string) => `Te invitó ${name}`,
       invalidLink: "Esta liga de referido no está disponible.",
+      // Approved by Andrés (2026-12-01).
+      otherEnvironment: {
+        title: "Esta liga no corresponde a esta app",
+        message: "Pide a quien te invitó la liga correcta para esta app.",
+        home: "Ir al inicio",
+      },
       checkFields: "Completa tu nombre, apellido, correo válido y una contraseña de al menos 8 caracteres.",
       passwordMismatch: "Las contraseñas no coinciden.",
       alreadyRegistered: "No pudimos crear la cuenta. Si ya tienes una, inicia sesión.",

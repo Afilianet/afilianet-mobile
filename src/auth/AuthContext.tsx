@@ -4,7 +4,21 @@ import type { ApiError } from "../api/errors";
 import type { User } from "../types/api";
 import type { ReferralRegistration } from "../api/endpoints";
 
-export type AuthStatus = "loading" | "signedOut" | "signedIn";
+/**
+ * "originUnverified": the stored session could not be checked against this
+ * build's API server, or its cleanup could not finish (serverOrigin.ts). No
+ * session is restored, no offline profile is shown and the stored token is
+ * never sent; pending records stay on the phone. Only `retrySession` leaves it.
+ */
+/**
+ * "serviceUnavailable": the stored session passed the server-origin check, but
+ * /me answered a temporary 503 at startup (or on retry). The session is kept;
+ * `user` is the profile saved on this phone for this same server and token, or
+ * null when there is none. Nothing is sent with the session until /me answers:
+ * the app shows a recoverable screen, never as "no internet". Only
+ * `retrySession` leaves it. 401/403 keep their own handling.
+ */
+export type AuthStatus = "loading" | "signedOut" | "signedIn" | "originUnverified" | "serviceUnavailable";
 
 export interface AuthContextValue {
   status: AuthStatus;
@@ -21,6 +35,12 @@ export interface AuthContextValue {
   onboardingRoute: string | null;
   consumeOnboardingRoute: () => void;
   signOut: () => Promise<void>;
+  /**
+   * From "originUnverified" or "serviceUnavailable": checks the stored session's
+   * server again and asks /me again, then restores, signs out (401) or stays as
+   * it was. A call while one is running joins it: never two at once.
+   */
+  retrySession: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

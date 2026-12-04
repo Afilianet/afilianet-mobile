@@ -7,6 +7,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { usePendingReferral } from "../../auth/pendingReferral";
 import { ChannelToggle, type AccessChannel } from "../../components/account/ChannelToggle";
 import { PhoneField } from "../../components/account/PhoneField";
+import { ForeignPendingNotice } from "../../components/ForeignPendingNotice";
 import { PublicPrivacyLinks } from "../../components/privacy/PublicPrivacyLinks";
 import { Button } from "../../components/ui/Button";
 import { TextInput } from "../../components/ui/TextInput";
@@ -79,6 +80,7 @@ export default function LoginScreen() {
           <Logo variant="violeta" height={32} />
         </View>
         <Text style={styles.subtitle}>{copy.subtitle}</Text>
+        <ForeignPendingNotice />
         {pendingReferral ? <Text style={styles.notice}>{copy.referralPending}</Text> : null}
         <View style={styles.form}>
           <ChannelToggle value={channel} onChange={chooseChannel} />

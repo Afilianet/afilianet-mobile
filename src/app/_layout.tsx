@@ -17,9 +17,12 @@ import { useAuth } from "../auth/AuthContext";
 import { PushLifecycle } from "../components/PushLifecycle";
 import { AppErrorBoundary } from "../components/AppErrorBoundary";
 import { ErrorState } from "../components/ErrorState";
+import { OriginUnverifiedState } from "../components/OriginUnverifiedState";
+import { ServiceUnavailableState } from "../components/ServiceUnavailableState";
 import { LoadingState } from "../components/LoadingState";
 import { isExemptRoute, resolveRedirect } from "../navigation/rootNavigationGuard";
 import { initSentry } from "../services/sentry";
+import { sweepOrphanRecordings } from "../features/surveys/orphanRecordings";
 import { OrganizationProvider } from "../state/OrganizationProvider";
 import { reviewBlocks, syncPrivacyReview, usePrivacyReview } from "../state/privacyReview";
 import { fetchMyPrivacy, myPrivacyKey } from "../api/privacy";
@@ -27,6 +30,10 @@ import { useApiQuery } from "../hooks/useApiQuery";
 import { useOrganization } from "../state/OrganizationContext";
 
 initSentry();
+
+// Before any screen can start a recording: unencrypted interview audio left by a
+// recording the system killed is removed (see orphanRecordings.ts).
+sweepOrphanRecordings();
 
 // Held until the official Manrope/JetBrains Mono weights are loaded, so the
 // app never flashes system-font text -- see src/design-system/README.md.
@@ -92,7 +99,7 @@ function usePrivacyReviewSync(signedIn: boolean, userId: string | undefined) {
 }
 
 function RootNavigation() {
-  const { status: authStatus, onboardingRoute, user } = useAuth();
+  const { status: authStatus, onboardingRoute, user, retrySession } = useAuth();
   usePrivacyReviewSync(authStatus === "signedIn", user?.id);
   const privacyReview = usePrivacyReview();
   const pendingReferral = usePendingReferral();
@@ -119,6 +126,14 @@ function RootNavigation() {
 
   if (authStatus === "loading") {
     return <LoadingState message={strings.app.startingUp} />;
+  }
+
+  if (authStatus === "originUnverified") {
+    return <OriginUnverifiedState onRetry={retrySession} />;
+  }
+
+  if (authStatus === "serviceUnavailable") {
+    return <ServiceUnavailableState user={user} onRetry={retrySession} />;
   }
 
   // Without this, a failed organization load leaves every tenant-scoped

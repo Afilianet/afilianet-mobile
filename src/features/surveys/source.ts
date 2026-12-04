@@ -36,7 +36,17 @@ export interface SurveySource {
    */
   uploadAudio(
     organizationId: string,
-    input: { responseId: string; mimeType: string; bytes: Uint8Array; durationSeconds: number; interrupted: boolean },
+    input: {
+      responseId: string;
+      mimeType: string;
+      bytes: Uint8Array;
+      durationSeconds: number;
+      interrupted: boolean;
+      /** The bytes already reached this audio id in an earlier attempt: only confirm it, never upload again. */
+      uploadedAudioId?: string;
+      /** Called once the bytes landed and before confirming, so a lost confirmation is retried on the SAME id. */
+      onUploaded?: (audioId: string) => Promise<void>;
+    },
     assertCurrent: () => void,
   ): Promise<void>;
 }

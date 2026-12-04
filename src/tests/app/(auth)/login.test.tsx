@@ -14,7 +14,7 @@ function renderLogin(overrides: Partial<AuthContextValue> = {}) {
     error: null,
     signIn: jest.fn(),
     registerFromReferral: jest.fn(), register: jest.fn(), refreshUser: jest.fn(), onboardingRoute: null, consumeOnboardingRoute: jest.fn(),
-    signOut: jest.fn(),
+    signOut: jest.fn(), retrySession: jest.fn(),
     ...overrides,
   };
   return render(

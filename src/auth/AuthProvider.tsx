@@ -12,6 +12,7 @@ import { clearPendingReferral, hydratePendingReferral, watchPendingReferralExpir
 import { tokenStorage } from "./tokenStorage";
 import { clearPrivacyReview } from "../state/privacyReview";
 import { forgetOfflineUser, restoreOfflineUser, saveOfflineUser } from "../services/offlineSession";
+import { reconcileServerOrigin } from "../services/serverOrigin";
 import type { ApiError } from "../api/errors";
 
 /**
@@ -111,33 +112,83 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, [signOut]);
 
+  // Restores the stored session, but only after its API server is confirmed.
+  // When that check (or the cleanup of another server's session) cannot be
+  // completed, nothing of the stored session is used: no /me, no offline
+  // profile, no token on any request. The person sees a retry instead.
+  const restoreSession = useCallback(async () => {
+    const origin = await reconcileServerOrigin();
+    if (origin.kind === "unknown") {
+      tokenRef.current = null;
+      setUser(null);
+      setError(null);
+      setStatus("originUnverified");
+      return;
+    }
+    let storedToken: string | null;
+    try {
+      storedToken = await tokenStorage.getToken();
+    } catch {
+      tokenRef.current = null;
+      setUser(null);
+      setStatus("originUnverified");
+      return;
+    }
+    if (!storedToken) {
+      setStatus("signedOut");
+      return;
+    }
+    try {
+      await establishSession(storedToken);
+    } catch (err) {
+      if (isApiError(err) && err.kind === "unauthorized") {
+        await signOut({ tokenRevoked: true });
+        return;
+      }
+      // A temporary 503 from /me (maintenance, an overloaded server): the session is
+      // kept, but nothing is sent with it until /me answers. The saved profile is
+      // shown only if it is this token's (restoreOfflineUser checks the token's hash;
+      // the server origin was checked above). Only this startup/recovery path: a 503
+      // of SMS, KYC or anything else keeps its own handling.
+      if (isApiError(err) && err.kind === "server" && err.status === 503) {
+        tokenRef.current = null;
+        setUser(await restoreOfflineUser(storedToken));
+        setError(err);
+        setStatus("serviceUnavailable");
+        return;
+      }
+      // Offline or server error while restoring: keep the token so the
+      // user isn't logged out just for launching without connectivity.
+      tokenRef.current = storedToken;
+      if (isApiError(err) && (err.kind === "offline" || err.kind === "timeout")) {
+        setUser(await restoreOfflineUser(storedToken));
+      }
+      setStatus("signedIn");
+      setError(isApiError(err) ? err : null);
+    }
+  }, [signOut]);
+
   useEffect(() => {
     (async () => {
       await hydratePendingReferral();
       watchPendingReferralExpiry();
-      const storedToken = await tokenStorage.getToken();
-      if (!storedToken) {
-        setStatus("signedOut");
-        return;
-      }
-      try {
-        await establishSession(storedToken);
-      } catch (err) {
-        if (isApiError(err) && err.kind === "unauthorized") {
-          await signOut({ tokenRevoked: true });
-          return;
-        }
-        // Offline or server error while restoring: keep the token so the
-        // user isn't logged out just for launching without connectivity.
-        tokenRef.current = storedToken;
-        if (isApiError(err) && (err.kind === "offline" || err.kind === "timeout")) {
-          setUser(await restoreOfflineUser(storedToken));
-        }
-        setStatus("signedIn");
-        setError(isApiError(err) ? err : null);
-      }
+      // A session of another API server (a staging build updated to a production one)
+      // is closed on the phone first: its token is never sent to this server.
+      await restoreSession();
     })();
-  }, [signOut]);
+  }, [restoreSession]);
+
+  // One recovery at a time: a double tap joins the running one (no second /me, no second session start).
+  const retrying = useRef<Promise<void> | null>(null);
+  const retrySession = useCallback((): Promise<void> => {
+    retrying.current ??= (async () => {
+      setStatus("loading");
+      await restoreSession();
+    })().finally(() => {
+      retrying.current = null;
+    });
+    return retrying.current;
+  }, [restoreSession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -200,8 +251,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       // Callers sign out by hand: the server calls run (no event can pass as options).
       signOut: () => signOut(),
+      retrySession,
     }),
-    [status, user, error, onboardingRoute, signOut],
+    [status, user, error, onboardingRoute, signOut, retrySession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

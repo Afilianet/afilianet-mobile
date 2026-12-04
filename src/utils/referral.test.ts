@@ -43,3 +43,18 @@ describe("isLinkTappableInChats", () => {
     expect(isLinkTappableInChats(buildReferralUrl("org-1", "AFF100", "production"))).toBe(false);
   });
 });
+
+describe("parseRegistrationReferral: pasted links of another environment", () => {
+  it("refuses a staging link in the production app and keeps the app's own links and codes", () => {
+    jest.isolateModules(() => {
+      jest.doMock("../config/env", () => ({ config: { appEnv: "production", referralLandingUrl: "https://admin.afilianet.mx/join" } }));
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { parseRegistrationReferral } = require("./referral");
+      expect(parseRegistrationReferral("https://staging-admin.afilianet.mx/join/org-1/AFF100")).toEqual({ otherEnvironment: true });
+      expect(parseRegistrationReferral("https://admin.afilianet.mx/join/org-1/AFF100")).toEqual({ organizationId: "org-1", code: "AFF100" });
+      expect(parseRegistrationReferral("afilianetmobile://join/org-1/AFF100")).toEqual({ organizationId: "org-1", code: "AFF100" });
+      expect(parseRegistrationReferral("AFF100")).toEqual({ code: "AFF100" });
+      expect(parseRegistrationReferral("https://evil.example/join/org-1/AFF100")).toBeNull();
+    });
+  });
+});

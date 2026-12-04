@@ -226,6 +226,88 @@ describe("survey outbox", () => {
     expect(await listReceipts(ORG_A)).toEqual([expect.objectContaining({ id: "r-m2", withAudio: false })]);
   });
 
+  it.each(["verification_failed", "object_not_found"])("422 %s: one retry with a new session, then the audio is refused and kept; the answers stay received", async (reason) => {
+    await interviewWithAudio(ORG_A, "r-v", "aud-v");
+    const upload = jest.spyOn(source, "uploadAudio").mockRejectedValue(new ApiError("validation", "x", 422, undefined, { reason }));
+    await syncOutbox(ORG_A, source, { force: true });
+    let [item] = await listOutbox(ORG_A);
+    expect(item.responseId).toBeTruthy();
+    expect(item.audio?.rejected).toBeUndefined();
+    expect(item.audio?.verificationRetried).toBe(true);
+    expect(displayState(item)).toBe("audio_pending");
+
+    await syncOutbox(ORG_A, source, { force: true });
+    [item] = await listOutbox(ORG_A);
+    expect(item.audio?.rejected).toBe("verification_failed");
+    expect(displayState(item)).toBe("audio_rejected");
+    expect(hasItem(ORG_A, "audio-aud-v")).toBe(true);
+
+    // Never again on its own.
+    await syncOutbox(ORG_A, source, { force: true });
+    expect(upload).toHaveBeenCalledTimes(2);
+  });
+
+  it("bytes landed but the confirmation was lost: the next sync only confirms that same audio id", async () => {
+    await interviewWithAudio(ORG_A, "r-c", "aud-c");
+    const AUDIO_ID = "55555555-5555-4555-8555-555555555555";
+    const upload = jest.spyOn(source, "uploadAudio")
+      .mockImplementationOnce(async (_org, input) => {
+        await input.onUploaded?.(AUDIO_ID);
+        throw new ApiError("server", "lost", 502);
+      })
+      .mockResolvedValueOnce(undefined);
+    await syncOutbox(ORG_A, source, { force: true });
+    const [pending] = await listOutbox(ORG_A);
+    expect(pending.audio?.uploadedAudioId).toBe(AUDIO_ID);
+    expect(hasItem(ORG_A, "audio-aud-c")).toBe(true);
+
+    await syncOutbox(ORG_A, source, { force: true });
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(upload.mock.calls[1][1]).toMatchObject({ uploadedAudioId: AUDIO_ID });
+    expect(await listOutbox(ORG_A)).toEqual([]);
+    expect(hasItem(ORG_A, "audio-aud-c")).toBe(false);
+  });
+
+  it("a refused upload forgets its audio id, so the one retry opens a new session", async () => {
+    await interviewWithAudio(ORG_A, "r-d", "aud-d");
+    const AUDIO_ID = "66666666-6666-4666-8666-666666666666";
+    const upload = jest.spyOn(source, "uploadAudio")
+      .mockImplementationOnce(async (_org, input) => {
+        await input.onUploaded?.(AUDIO_ID);
+        throw new ApiError("validation", "x", 422, undefined, { reason: "verification_failed" });
+      })
+      .mockResolvedValueOnce(undefined);
+    await syncOutbox(ORG_A, source, { force: true });
+    expect((await listOutbox(ORG_A))[0].audio?.uploadedAudioId).toBeUndefined();
+    await syncOutbox(ORG_A, source, { force: true });
+    expect(upload.mock.calls[1][1].uploadedAudioId).toBeUndefined();
+    expect(await listOutbox(ORG_A)).toEqual([]);
+  });
+
+  it("422 verification_failed once, then accepted on the new session: received, nothing left on the phone", async () => {
+    await interviewWithAudio(ORG_A, "r-w", "aud-w");
+    const real = source.uploadAudio.bind(source);
+    const upload = jest.spyOn(source, "uploadAudio")
+      .mockRejectedValueOnce(new ApiError("validation", "x", 422, undefined, { reason: "verification_failed" }))
+      .mockImplementation(real);
+    await syncOutbox(ORG_A, source, { force: true });
+    await syncOutbox(ORG_A, source, { force: true });
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(await listOutbox(ORG_A)).toEqual([]);
+    expect(hasItem(ORG_A, "audio-aud-w")).toBe(false);
+    expect((await listReceipts(ORG_A)).find((receipt) => receipt.id === "r-w")).toMatchObject({ withAudio: true });
+  });
+
+  it("422 audio_already_uploaded: the response holds another audio; refused at once and kept, no loop", async () => {
+    await interviewWithAudio(ORG_A, "r-x", "aud-x");
+    const upload = jest.spyOn(source, "uploadAudio").mockRejectedValue(new ApiError("validation", "x", 422, undefined, { reason: "audio_already_uploaded" }));
+    await syncOutbox(ORG_A, source, { force: true });
+    await syncOutbox(ORG_A, source, { force: true });
+    const [item] = await listOutbox(ORG_A);
+    expect(item.audio?.rejected).toBe("audio_already_uploaded");
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
   it("reads the audio limits from the server and keeps a too-large audio until the person discards it", async () => {
     await interviewWithAudio(ORG_A, "r-1", "aud-1", { bytes: 16 * 1024 * 1024 });
     const upload = jest.spyOn(source, "uploadAudio");

@@ -116,6 +116,47 @@ describe("API surveys source (contract aa94798)", () => {
     expect(call(1).body).toEqual({ duration_seconds: 42, interrupted: true });
   });
 
+  it("records the audio id once the bytes landed, before confirming", async () => {
+    const order: string[] = [];
+    fetchMock
+      .mockResolvedValueOnce(json({ data: { id: "44444444-4444-4444-8444-444444444444", url: "https://bucket.test/put", method: "PUT", headers: {}, expires_at: "x" } }))
+      .mockImplementationOnce(async () => {
+        order.push("complete");
+        return json({ data: { id: "44444444-4444-4444-8444-444444444444", status: "uploaded" } });
+      });
+    putMock.mockResolvedValueOnce({ ok: true, status: 200 });
+    const onUploaded = jest.fn(async (audioId: string) => {
+      order.push(`uploaded:${audioId}`);
+    });
+    await source.uploadAudio("org-a", { responseId: "22222222-2222-4222-8222-222222222222", mimeType: "audio/mp4", bytes: new Uint8Array([1]), durationSeconds: 1, interrupted: false, onUploaded }, () => undefined);
+    expect(order).toEqual(["uploaded:44444444-4444-4444-8444-444444444444", "complete"]);
+  });
+
+  it("a lost confirmation is retried on the SAME audio id: no new session, no second PUT", async () => {
+    fetchMock.mockResolvedValueOnce(json({ data: { id: "44444444-4444-4444-8444-444444444444", status: "uploaded" } }));
+    await source.uploadAudio("org-a", { responseId: "22222222-2222-4222-8222-222222222222", mimeType: "audio/mp4", bytes: new Uint8Array([1]), durationSeconds: 7, interrupted: false, uploadedAudioId: "44444444-4444-4444-8444-444444444444" }, () => undefined);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(call(0).url).toBe("https://api.test/api/v1/surveys/responses/22222222-2222-4222-8222-222222222222/audio/44444444-4444-4444-8444-444444444444/complete");
+    expect(call(0).body).toEqual({ duration_seconds: 7, interrupted: false });
+    expect(putMock).not.toHaveBeenCalled();
+  });
+
+  it("API #206: a session answered as already uploaded is done; nothing is PUT over the stored object", async () => {
+    fetchMock.mockResolvedValueOnce(json({ data: { id: "44444444-4444-4444-8444-444444444444", status: "uploaded", url: null, method: null, headers: null, expires_at: null } }));
+    await source.uploadAudio("org-a", { responseId: "22222222-2222-4222-8222-222222222222", mimeType: "audio/mp4", bytes: new Uint8Array([1]), durationSeconds: 1, interrupted: false }, () => undefined);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(putMock).not.toHaveBeenCalled();
+  });
+
+  it("a pending session without an upload URL is a server fault: nothing is PUT or confirmed", async () => {
+    fetchMock.mockResolvedValueOnce(json({ data: { id: "44444444-4444-4444-8444-444444444444", status: "pending_upload", url: null, method: null, headers: null, expires_at: null } }));
+    await expect(
+      source.uploadAudio("org-a", { responseId: "22222222-2222-4222-8222-222222222222", mimeType: "audio/mp4", bytes: new Uint8Array([1]), durationSeconds: 1, interrupted: false }, () => undefined),
+    ).rejects.toMatchObject({ kind: "server" });
+    expect(putMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("does not confirm an upload whose bytes did not land", async () => {
     fetchMock.mockResolvedValueOnce(json({ data: { id: "44444444-4444-4444-8444-444444444444", url: "https://bucket.test/put", method: "PUT", headers: {}, expires_at: "x" } }));
     putMock.mockResolvedValueOnce({ ok: false, status: 403 });

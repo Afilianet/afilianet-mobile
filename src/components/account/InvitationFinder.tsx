@@ -44,6 +44,10 @@ export function InvitationFinder() {
           setError(copy.invalidCode);
           return;
         }
+        if ("otherEnvironment" in parsed) {
+          setError(copy.otherEnvironmentCode);
+          return;
+        }
         if (parsed.organizationId) {
           continueWith({ organization_id: parsed.organizationId, affiliate_code: parsed.code, organization_name: "", referrer_first_name: "" });
           return;

@@ -22,13 +22,13 @@ function resolve(env) {
 test("store builds drop permissions no enabled feature uses: overlay, storage reads and (without surveys) audio", () => {
   for (const profile of ["store-beta", "store-beta-apk"]) {
     const blocked = resolve({ EAS_BUILD_PROFILE: profile, ...storeBetaEnv }).android.blockedPermissions;
-    assert.deepEqual([...blocked].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", ...AUDIO].sort(), profile);
+    assert.deepEqual([...blocked].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.ACCESS_FINE_LOCATION", ...AUDIO].sort(), profile);
   }
 });
 
 test("store builds keep the camera, its Android 7–9 storage write, location, notifications and vibration", () => {
   const blocked = resolve({ EAS_BUILD_PROFILE: "store-beta", ...storeBetaEnv }).android.blockedPermissions;
-  for (const kept of ["CAMERA", "WRITE_EXTERNAL_STORAGE", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS", "VIBRATE", "INTERNET"]) {
+  for (const kept of ["CAMERA", "WRITE_EXTERNAL_STORAGE", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS", "VIBRATE", "INTERNET"]) {
     assert.ok(!blocked.includes(`android.permission.${kept}`), kept);
   }
 });
@@ -40,9 +40,10 @@ test("audio stays whenever surveys may be on, even in a store build", () => {
   }
 });
 
-test("the publishable production build drops the same permissions as the store beta", () => {
+test("the publishable production build keeps the microphone for surveys and drops precise location", () => {
   const blocked = resolve({ EAS_BUILD_PROFILE: "production", ...eas.build.production.env }).android.blockedPermissions;
-  assert.deepEqual([...blocked].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", ...AUDIO].sort());
+  assert.deepEqual([...blocked].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.ACCESS_FINE_LOCATION"].sort());
+  for (const permission of AUDIO) assert.ok(!blocked.includes(permission), permission);
 });
 
 test("development, staging and local builds keep their manifest unchanged", () => {
@@ -59,7 +60,7 @@ test("privacy-test-apk is a separate app: own package, name and scheme, no Fireb
   assert.equal(resolved.scheme, "afilianetprivacytest");
   assert.equal(resolved.name, "Afilianet PRUEBA avisos");
   assert.equal(resolved.android.googleServicesFile, undefined);
-  assert.deepEqual([...resolved.android.blockedPermissions].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", ...AUDIO].sort());
+  assert.deepEqual([...resolved.android.blockedPermissions].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.ACCESS_FINE_LOCATION", ...AUDIO].sort());
 });
 
 test("every other profile keeps the beta's identity and its Firebase file", () => {
@@ -105,7 +106,7 @@ test("WhatsApp code channel: only demo-apk allows it (and then only if the serve
 
 test("demo-apk: store permissions, but the microphone stays in the manifest because surveys are on", () => {
   const blocked = resolve({ EAS_BUILD_PROFILE: "demo-apk", ...demoEnv }).android.blockedPermissions;
-  assert.deepEqual([...blocked].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE"].sort());
+  assert.deepEqual([...blocked].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.ACCESS_FINE_LOCATION"].sort());
 });
 
 test("store-beta-surveys (vc25): store permissions, the microphone kept because surveys are on, same app", () => {
@@ -117,5 +118,41 @@ test("store-beta-surveys (vc25): store permissions, the microphone kept because 
     assert.equal(resolved.scheme, undefined);
   }
   const blocked = resolve({ EAS_BUILD_PROFILE: "store-beta-surveys", ...env }).android.blockedPermissions;
-  assert.deepEqual([...blocked].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE"].sort());
+  assert.deepEqual([...blocked].sort(), ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.ACCESS_FINE_LOCATION"].sort());
+});
+
+test("App Links: only the production build of com.afilianet.mobile declares https://{landing}/join/ with autoVerify", () => {
+  const production = { EAS_BUILD_PROFILE: "production", ...eas.build.production.env, EXPO_PUBLIC_REFERRAL_LANDING_URL: "https://admin.afilianet.mx/join" };
+  const filters = resolve(production).android.intentFilters;
+  assert.deepEqual(filters, [
+    {
+      action: "VIEW",
+      autoVerify: true,
+      data: [{ scheme: "https", host: "admin.afilianet.mx", pathPrefix: "/join/" }],
+      category: ["BROWSABLE", "DEFAULT"],
+    },
+  ]);
+  // No other build may claim production links: staging, store-beta*, the test app, a production build without its landing.
+  const others = [
+    { EAS_BUILD_PROFILE: "store-beta-surveys", ...eas.build["store-beta"].env, ...eas.build["store-beta-surveys"].env },
+    { EAS_BUILD_PROFILE: "staging", ...eas.build.staging.env },
+    { ...production, APP_VARIANT: "staging" },
+    { EAS_BUILD_PROFILE: "production", ...eas.build.production.env },
+  ];
+  for (const env of others) assert.equal(resolve(env).android.intentFilters, undefined, JSON.stringify(env).slice(0, 80));
+});
+
+test("location: every store build and production keep approximate location and drop precise location", () => {
+  const builds = [
+    { EAS_BUILD_PROFILE: "production", ...eas.build.production.env },
+    { EAS_BUILD_PROFILE: "store-beta", ...storeBetaEnv },
+    { EAS_BUILD_PROFILE: "store-beta-surveys", ...storeBetaEnv, ...eas.build["store-beta-surveys"].env },
+  ];
+  for (const env of builds) {
+    const blocked = resolve(env).android.blockedPermissions;
+    assert.ok(blocked.includes("android.permission.ACCESS_FINE_LOCATION"), env.EAS_BUILD_PROFILE);
+    assert.ok(!blocked.includes("android.permission.ACCESS_COARSE_LOCATION"), env.EAS_BUILD_PROFILE);
+  }
+  // Development and plain staging builds keep their manifest as it was.
+  assert.equal(resolve({ EAS_BUILD_PROFILE: "development", EXPO_PUBLIC_APP_ENV: "development" }).android.blockedPermissions, undefined);
 });

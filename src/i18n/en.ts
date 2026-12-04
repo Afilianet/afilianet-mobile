@@ -18,6 +18,27 @@ export const en = {
   },
   app: {
     startingUp: "Starting up...",
+    serviceUnavailable: {
+      title: "The service is temporarily unavailable",
+      retry: "Try again",
+      account: (name: string) => `${name}'s session is saved on this phone.`,
+      noProfile: "Your session is saved on this phone.",
+      pending: (n: number) => (n === 1 ? "1 saved record is waiting to sync." : `${n} saved records are waiting to sync.`),
+    },
+    originUnverified: {
+      title: "We couldn't check the saved session",
+      message: "For your security, we didn't open the previous session. Your pending records are still saved on this phone.",
+      retry: "Try again",
+    },
+    foreignPending: {
+      title: "There are pending records from the test version",
+      body: (parts: string) => `This phone keeps ${parts} from Afilianet's test version. This app neither sends nor deletes them.`,
+      recovery: "Before uninstalling the app or clearing its data, tell whoever coordinates your tests so they can be recovered.",
+      assisted: (n: number) => (n === 1 ? "1 assisted registration" : `${n} assisted registrations`),
+      surveyResponses: (n: number) => (n === 1 ? "1 survey response" : `${n} survey responses`),
+      surveyDrafts: (n: number) => (n === 1 ? "1 survey draft" : `${n} survey drafts`),
+      join: (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0] ?? ""),
+    },
   },
   auth: {
     registration: {
@@ -28,6 +49,7 @@ export const en = {
       codeHint: "Paste the code or link shared with you.",
       findInvitation: "Find invitation",
       invalidCode: "Check the invitation code or link.",
+      otherEnvironmentCode: "That link isn't for this app. Ask whoever invited you for the right link for this app.",
       codeNotFound: "No available invitation matches this code.",
       organizationSearch: "Organization name",
       search: "Search organizations",
@@ -39,6 +61,11 @@ export const en = {
       title: "Create your affiliate account",
       invitedBy: (name: string) => `Invited by ${name}`,
       invalidLink: "This referral link is unavailable.",
+      otherEnvironment: {
+        title: "This link isn't for this app",
+        message: "Ask whoever invited you for the right link for this app.",
+        home: "Go to home",
+      },
       checkFields: "Enter your name, a valid email, and a password of at least 8 characters.",
       passwordMismatch: "Passwords do not match.",
       alreadyRegistered: "We couldn't create this account. If you already have one, sign in.",

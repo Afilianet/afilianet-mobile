@@ -51,7 +51,16 @@ export type BlockReason =
   | "forbidden"
   | "invalid_identifier";
 /** `response_unavailable`: API #66 answered 404 for the response the audio belongs to (outside the active organization). */
-export type AudioRejectReason = "unsupported_mime_type" | "object_too_large" | "audio_consent_required" | "response_unavailable" | "invalid_identifier";
+export type AudioRejectReason =
+  | "unsupported_mime_type"
+  | "object_too_large"
+  | "audio_consent_required"
+  | "response_unavailable"
+  | "invalid_identifier"
+  /** API: the stored object did not match what was declared, twice (one retry with a new session). */
+  | "verification_failed"
+  /** API: the response already holds a different audio (other type or size). */
+  | "audio_already_uploaded";
 
 export interface OutboxAudio {
   clientAudioId: string;
@@ -63,6 +72,14 @@ export interface OutboxAudio {
   receivedAt?: string;
   /** Permanently refused (type/size/consent): kept until the person discards it. */
   rejected?: AudioRejectReason;
+  /**
+   * The server already refused one upload session of this audio as not matching
+   * (422 verification_failed / object_not_found). API: retry ONCE with a new
+   * session (it helps only if the upload was truncated); a second refusal is final.
+   */
+  verificationRetried?: boolean;
+  /** The bytes reached this server audio id; only its confirmation is still pending. */
+  uploadedAudioId?: string;
   /** Always its response's origin (checked when stored); absent on audio stored before origins existed. */
   origin?: SurveyOrigin;
 }
@@ -324,7 +341,14 @@ function blockReason(error: unknown): BlockReason | null {
 function audioRejection(error: unknown): AudioRejectReason | null {
   if (isInvalidIdentifierError(error)) return "invalid_identifier";
   if (!isApiError(error)) return null;
-  if (error.reason === "unsupported_mime_type" || error.reason === "object_too_large" || error.reason === "audio_consent_required") return error.reason;
+  if (
+    error.reason === "unsupported_mime_type" ||
+    error.reason === "object_too_large" ||
+    error.reason === "audio_consent_required" ||
+    error.reason === "audio_already_uploaded"
+  ) {
+    return error.reason;
+  }
   if (error.kind === "not_found") return "response_unavailable";
   return null;
 }
@@ -504,12 +528,24 @@ export async function syncOutbox(
           bytes,
           durationSeconds: Math.max(1, Math.round(audio.durationMs / 1000)),
           interrupted: audio.interrupted,
+          uploadedAudioId: audio.uploadedAudioId,
+          onUploaded: (audioId) => update(snapshot.id, (current) => ({ ...current, audio: current.audio && { ...current.audio, uploadedAudioId: audioId } })).then(() => undefined),
         }, requireCurrent);
         requireCurrent();
         await removeItem(scope, audioName(audio.clientAudioId));
         await complete(snapshot, snapshot.receivedAt ?? new Date().toISOString(), true);
       } catch (error) {
         if (error instanceof SessionChanged) throw error;
+        if (isApiError(error) && (error.reason === "verification_failed" || error.reason === "object_not_found")) {
+          if (snapshot.audio?.verificationRetried) {
+            await update(snapshot.id, (current) => ({ ...current, audio: current.audio && { ...current.audio, uploadedAudioId: undefined, rejected: "verification_failed" } }));
+            continue;
+          }
+          // One more try, with a NEW session (the refused id is forgotten) and the backoff of any server failure.
+          await update(snapshot.id, (current) => ({ ...current, audio: current.audio && { ...current.audio, uploadedAudioId: undefined, verificationRetried: true } }));
+          await recordFailure({ ...snapshot, audio: { ...audio, verificationRetried: true } }, error);
+          continue;
+        }
         const rejected = audioRejection(error);
         if (rejected) {
           await update(snapshot.id, (current) => ({ ...current, audio: current.audio && { ...current.audio, rejected } }));
