@@ -42,6 +42,15 @@ describe("resolveRedirect: zero-organization case", () => {
   });
 });
 
+describe("resolveRedirect: account deletion with zero organizations (F9)", () => {
+  it("leaves the profile and the deletion screen reachable for an account with no organization", () => {
+    expect(resolveRedirect(params({ segments: ["(app)", "profile"] }))).toBeNull();
+    expect(resolveRedirect(params({ segments: ["delete-account"] }))).toBeNull();
+    // Also while a notice review blocks the session.
+    expect(resolveRedirect(params({ segments: ["delete-account"], privacyReviewBlocking: true }))).toBeNull();
+  });
+});
+
 describe("resolveRedirect: multi-organization and auth cases (regression -- unchanged behavior)", () => {
   it("redirects to the organization picker when more than one organization exists and none is active", () => {
     expect(resolveRedirect(params({ segments: ["(app)"], organizationsCount: 2, hasActiveOrganization: false }))).toBe(

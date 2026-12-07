@@ -309,3 +309,20 @@ describe("Profile: analytics", () => {
   });
 });
 
+
+describe("Profile: account deletion with no organization (F9)", () => {
+  // F9 registers a disposable account with no organization and must reach
+  // «Solicitar eliminación» through the profile, with no sponsor and no workaround.
+  it("reaches «Eliminar mi cuenta» from the profile with zero organizations", async () => {
+    const { findByText, queryByText } = await renderProfile({ org: { organizations: [], activeOrganization: null } });
+    await act(async () => {
+      fireEvent.press(await findByText("Mostrar opciones de cuenta"));
+    });
+    expect(queryByText(/^Salir de /)).toBeNull();
+    await act(async () => {
+      fireEvent.press(await findByText("Eliminar mi cuenta"));
+    });
+    expect(mockPush).toHaveBeenCalledWith("/delete-account");
+    expect(mockedFetchMyAffiliateProfile).not.toHaveBeenCalled();
+  });
+});
