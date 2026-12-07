@@ -298,6 +298,23 @@ describe("survey outbox", () => {
     expect((await listReceipts(ORG_A)).find((receipt) => receipt.id === "r-w")).toMatchObject({ withAudio: true });
   });
 
+  it("503 audio_storage_unavailable (production without audio retention configured): the audio waits, kept, and goes once the server takes it", async () => {
+    await interviewWithAudio(ORG_A, "r-s", "aud-s");
+    const upload = jest.spyOn(source, "uploadAudio").mockRejectedValueOnce(new ApiError("server", "x", 503, undefined, { reason: "audio_storage_unavailable" }));
+    await syncOutbox(ORG_A, source, { force: true });
+    const [waiting] = await listOutbox(ORG_A);
+    expect(waiting.responseId).toBeTruthy();
+    expect(waiting.audio?.rejected).toBeUndefined();
+    expect(displayState(waiting)).toBe("audio_pending");
+    expect(waiting.nextAttemptAt).toBeDefined();
+    expect(hasItem(ORG_A, "audio-aud-s")).toBe(true);
+
+    await syncOutbox(ORG_A, source, { force: true });
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(await listOutbox(ORG_A)).toEqual([]);
+    expect(hasItem(ORG_A, "audio-aud-s")).toBe(false);
+  });
+
   it("409 audio_already_uploaded: the response holds another audio; refused at once and kept, no loop", async () => {
     await interviewWithAudio(ORG_A, "r-x", "aud-x");
     const upload = jest.spyOn(source, "uploadAudio").mockRejectedValue(new ApiError("conflict", "x", 409, undefined, { reason: "audio_already_uploaded" }));
