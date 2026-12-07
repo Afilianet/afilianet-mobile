@@ -83,6 +83,11 @@ export const en = {
     },
   },
   access: {
+    smsNotice: {
+      privacyLink: "Privacy notice",
+      unavailable: "We couldn't show the SMS notice, so no code was sent. Try again.",
+      retry: "Try again",
+    },
     channel: { email: "Email", phone: "Mobile" },
     channelChoiceA11y: (label: string) => `Use ${label}`,
     countryLabel: "Country",

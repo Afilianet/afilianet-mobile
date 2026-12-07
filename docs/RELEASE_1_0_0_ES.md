@@ -171,3 +171,17 @@ Autorizado por Andrés (2026-12-01); decisión D-P26 de #279.
   - `verification_failed` u `object_not_found`: un solo reintento con sesión nueva; si vuelve a fallar, el audio queda rechazado y se conserva en el teléfono; las respuestas ya llegaron;
   - `audio_already_uploaded`: rechazado al momento, sin bucle.
 - **SMS apagado al pedir otro código para el número pendiente:** se muestra «Por ahora no podemos enviar mensajes SMS. Inténtalo más tarde.», no «no se guardó el número», porque ese número sí sigue guardado como pendiente.
+- **Aviso de SMS (API #215, incluido por Andrés el 2026-12-07):**
+  - se muestra en la misma pantalla y antes del botón de toda acción que envía un SMS:
+    - registro con celular (directo y con invitación);
+    - verificación del celular (envío y reenvío);
+    - recuperación por celular (envío y reenvío);
+    - alta o cambio de celular (envío y reenvío al número pendiente);
+  - texto y versión acordados con API (`2026-12-07.1`) incluidos en la app (`src/features/sms/smsNotice.ts`);
+  - al abrir la pantalla se consulta `GET /api/v1/auth/sms-notice`, que es público. Si responde un aviso válido, se muestra en lugar del incluido y se guarda en caché por servidor y versión.
+    - Si falla, se usa el de la caché y, si no hay, el incluido. El registro nunca espera esa respuesta.
+  - es informativo: no hay nada que aceptar y la app no envía ninguna aceptación, versión ni marca a la API;
+  - el enlace «Aviso de privacidad» abre `https://afilianet.mx/privacidad`;
+  - si no se puede mostrar ningún aviso, solo se bloquea el envío del SMS, con «No pudimos mostrar el aviso sobre el SMS, así que no enviamos ningún código. Inténtalo de nuevo.» y «Reintentar». El correo sigue funcionando.
+    - Como el texto incluido es válido, en la práctica este caso no ocurre;
+  - con WhatsApp apagado en producción, el aviso se muestra solo para el canal SMS.

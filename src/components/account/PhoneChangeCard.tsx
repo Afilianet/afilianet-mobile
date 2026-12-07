@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { accessErrorMessage, changePhone, isSmsUnavailable, verifyPhone } from "../../api/access";
 import { isApiError } from "../../api/errors";
 import type { useAuth } from "../../auth/AuthContext";
+import { SmsNoticeCard } from "../../features/sms/SmsNoticeCard";
+import { useSmsNotice } from "../../features/sms/useSmsNotice";
 import { useCountdown } from "../../hooks/useCountdown";
 import { strings } from "../../i18n";
 import type { User } from "../../types/api";
@@ -41,9 +43,15 @@ export function PhoneChangeCard({ user, refreshUser }: { user: User; refreshUser
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // API #215: shown before sending to the new number and before every resend.
+  const smsNotice = useSmsNotice();
 
   async function request(target: string) {
     if (busy || countdown.active) return;
+    if (!smsNotice.notice) {
+      setError(strings.access.smsNotice.unavailable);
+      return;
+    }
     setBusy(true);
     setError(null);
     setFieldError(undefined);
@@ -138,6 +146,7 @@ export function PhoneChangeCard({ user, refreshUser }: { user: User; refreshUser
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           <Button label={copy.submitCode} loading={busy} disabled={!code.trim()} onPress={() => void confirm()} />
           {countdown.active ? <Text style={styles.meta}>{copy.resendIn(countdown.remaining)}</Text> : null}
+          <SmsNoticeCard state={smsNotice} />
           <Button label={copy.resendToNewPhone} variant="ghost" disabled={busy || countdown.active} onPress={() => void request(pending)} />
           <Button label={copy.useOtherNumber} variant="ghost" disabled={busy} onPress={() => { setEditing(true); setError(null); setNotice(null); }} />
         </>
@@ -148,6 +157,7 @@ export function PhoneChangeCard({ user, refreshUser }: { user: User; refreshUser
           <PhoneField country={country} onCountryChange={setCountry} value={phone} onChangeText={setPhone} error={fieldError} />
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           {countdown.active ? <Text style={styles.meta}>{copy.resendIn(countdown.remaining)}</Text> : null}
+          <SmsNoticeCard state={smsNotice} />
           <Button label={copy.sendToNewPhone} loading={busy} disabled={!phone.trim() || countdown.active} onPress={submitNumber} />
           <Button label={copy.cancelChange} variant="ghost" disabled={busy} onPress={() => { setEditing(false); setError(null); setFieldError(undefined); }} />
         </>

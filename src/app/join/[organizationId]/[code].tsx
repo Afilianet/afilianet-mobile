@@ -26,6 +26,8 @@ import { useOrganization } from "../../../state/OrganizationContext";
 import { affiliateProfilePresence } from "../../../state/membership";
 import { DEFAULT_PHONE_COUNTRY, normalizePhone } from "../../../utils/phone";
 import { closeTo } from "../../../navigation/rootNavigation";
+import { SmsNoticeCard } from "../../../features/sms/SmsNoticeCard";
+import { useSmsNotice } from "../../../features/sms/useSmsNotice";
 
 const EMAIL = /^\S+@\S+\.\S+$/;
 
@@ -285,6 +287,8 @@ function VisitorRegistration({ organizationId, code, referral, onNoticesChanged 
   const noticesReady = notices.status !== "loading" && !notices.blockedMessage;
   const attemptId = useAttemptId();
   const busy = useRef(false);
+  // API #215: signing up with a mobile number sends the code by SMS, so its notice is shown first.
+  const smsNotice = useSmsNotice();
 
   async function submit() {
     if (busy.current || !noticesReady) return;
@@ -309,6 +313,10 @@ function VisitorRegistration({ organizationId, code, referral, onNoticesChanged 
     }
     if (!notices.canSend) {
       setSubmitError(strings.privacyNotices.step.mustConfirm);
+      return;
+    }
+    if (normalizedPhone && !smsNotice.notice) {
+      setSubmitError(strings.access.smsNotice.unavailable);
       return;
     }
     setSubmitError(null);
@@ -385,6 +393,7 @@ function VisitorRegistration({ organizationId, code, referral, onNoticesChanged 
         autoCapitalize="none"
       />
       <PhoneField country={country} onCountryChange={setCountry} value={phone} onChangeText={setPhone} />
+      {phone.trim() ? <SmsNoticeCard state={smsNotice} /> : null}
       <Text style={styles.info}>{strings.access.register.description}</Text>
       <TextInput label={strings.auth.login.passwordLabel} value={password} onChangeText={setPassword} secureTextEntry textContentType="newPassword" />
       <TextInput label={strings.auth.join.confirmPassword} value={confirmation} onChangeText={setConfirmation} secureTextEntry textContentType="newPassword" />

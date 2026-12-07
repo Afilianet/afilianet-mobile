@@ -7,6 +7,8 @@ import { useAuth } from "../../auth/AuthContext";
 import { discardRegistrationReceipt, startRegistrationReceipt } from "../../auth/registrationReceipt";
 import { usePendingReferral } from "../../auth/pendingReferral";
 import { PhoneField } from "../../components/account/PhoneField";
+import { SmsNoticeCard } from "../../features/sms/SmsNoticeCard";
+import { useSmsNotice } from "../../features/sms/useSmsNotice";
 import { RegistrationConsentsView } from "../../components/privacy/RegistrationConsentsView";
 import { StepNoticesView } from "../../components/privacy/StepNoticesView";
 import { Button } from "../../components/ui/Button";
@@ -49,6 +51,8 @@ export default function RegisterScreen() {
   // Registration consents v1: no organization, so identity verification is asked at KYC start, not here.
   const consents = useRegistrationConsents(notices);
   const attemptId = useAttemptId();
+  // API #215: signing up with a mobile number sends the code by SMS, so its notice is shown first.
+  const smsNotice = useSmsNotice();
   // A second tap before the first re-render must not send a second request.
   const busy = useRef(false);
 
@@ -70,6 +74,7 @@ export default function RegisterScreen() {
     else if (password.length < 8) problem = copy.passwordTooShort;
     else if (password !== confirmation) problem = copy.passwordMismatch;
     else if (!notices.canSend) problem = strings.privacyNotices.step.mustConfirm;
+    else if (normalizedPhone && !smsNotice.notice) problem = strings.access.smsNotice.unavailable;
     setError(problem);
     if (problem) return;
 
@@ -135,6 +140,7 @@ export default function RegisterScreen() {
             error={fieldErrors.email}
           />
           <PhoneField country={country} onCountryChange={setCountry} value={phone} onChangeText={setPhone} error={fieldErrors.phone} />
+          {phone.trim() ? <SmsNoticeCard state={smsNotice} /> : null}
           <TextInput label={strings.access.passwordLabel} value={password} onChangeText={setPassword} secureTextEntry textContentType="newPassword" />
           <TextInput label={strings.access.confirmPasswordLabel} value={confirmation} onChangeText={setConfirmation} secureTextEntry textContentType="newPassword" />
           <StepNoticesView notices={notices} disabled={submitting} />

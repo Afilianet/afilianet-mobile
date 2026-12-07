@@ -12,6 +12,12 @@ import type { User } from "../../types/api";
  * The session re-reads GET /me like AuthProvider, so "Verificado" can only
  * come from the server's user.
  */
+// The SMS notice's own request is covered in sms-notice.test.tsx; here the shipped copy is shown and fetch only sees these calls.
+jest.mock("../../features/sms/smsNotice", () => ({
+  ...jest.requireActual("../../features/sms/smsNotice"),
+  readCachedSmsNotice: jest.fn(async () => null),
+  refreshSmsNotice: jest.fn(async () => null),
+}));
 jest.mock("expo-router", () => ({ useRouter: () => ({ back: jest.fn(), replace: jest.fn(), push: jest.fn() }) }));
 jest.mock("../../auth/pendingReferral", () => ({ usePendingReferral: () => null, pendingReferralPath: () => "/" }));
 jest.mock("../../config/env", () => ({ config: { apiBaseUrl: "https://api.test", apiTimeoutMs: 5000 } }));

@@ -2,6 +2,12 @@ import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import ForgotPasswordScreen from "../../app/(auth)/forgot-password";
 import { configureApiClient } from "../../api/client";
 jest.mock("expo-router", () => ({ useRouter: () => ({ back: jest.fn(), replace: jest.fn() }) }));
+// The SMS notice's own request is covered in sms-notice.test.tsx; here the shipped copy is shown and fetch only sees recovery calls.
+jest.mock("../../features/sms/smsNotice", () => ({
+  ...jest.requireActual("../../features/sms/smsNotice"),
+  readCachedSmsNotice: jest.fn(async () => null),
+  refreshSmsNotice: jest.fn(async () => null),
+}));
 jest.mock("../../config/env", () => ({
   config: { apiBaseUrl: "https://api.test", apiTimeoutMs: 5000 },
 }));

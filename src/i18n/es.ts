@@ -107,6 +107,12 @@ export const es = {
     },
   },
   access: {
+    // API #215: the notice shown before any action that sends a verification SMS (the text itself comes from features/sms/smsNotice.ts or the server).
+    smsNotice: {
+      privacyLink: "Aviso de privacidad",
+      unavailable: "No pudimos mostrar el aviso sobre el SMS, así que no enviamos ningún código. Inténtalo de nuevo.",
+      retry: "Reintentar",
+    },
     channel: { email: "Correo", phone: "Celular" },
     channelChoiceA11y: (label: string) => `Usar ${label}`,
     countryLabel: "País",

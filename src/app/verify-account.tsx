@@ -22,6 +22,8 @@ import { Card } from "../components/ui/Card";
 import { TextInput } from "../components/ui/TextInput";
 import { colors, measures, radius, spacing, typography } from "../components/ui/theme";
 import { whatsappCodeChannelEnabled } from "../config/phoneChannels";
+import { SmsNoticeCard } from "../features/sms/SmsNoticeCard";
+import { useSmsNotice } from "../features/sms/useSmsNotice";
 import { useCountdown } from "../hooks/useCountdown";
 import { strings } from "../i18n";
 import { routes } from "../navigation/routes";
@@ -198,6 +200,8 @@ function PhoneChannel({ phone, hasEmail, verified, refreshUser }: { phone: strin
   const mounted = useMounted();
   const countdown = useCountdown();
   const offer = useOfferedChannels(!verified);
+  // API #215: shown before every SMS send or resend; nothing is accepted or sent back.
+  const smsNotice = useSmsNotice();
   const CHANNELS = offer.channels;
   const SEVERAL_CHANNELS = CHANNELS.length > 1;
   const [pickedChannel, setChannel] = useState<PhoneCodeChannel>("sms");
@@ -230,6 +234,10 @@ function PhoneChannel({ phone, hasEmail, verified, refreshUser }: { phone: strin
   async function send() {
     if (busy || countdown.active) return;
     const requested = channel;
+    if (requested === "sms" && !smsNotice.notice) {
+      setError(strings.access.smsNotice.unavailable);
+      return;
+    }
     setSending(true);
     setError(null);
     setDownChannel(null);
@@ -405,6 +413,8 @@ function PhoneChannel({ phone, hasEmail, verified, refreshUser }: { phone: strin
           ) : CHANNELS.length === 0 ? (
             <Text accessibilityRole="alert" style={styles.description}>{copy.noChannelAvailable}</Text>
           ) : (
+            <>
+            {channel === "sms" ? <SmsNoticeCard state={smsNotice} /> : null}
             <Button
               label={sentChannel ? copy.resendCodeBy(name(channel)) : copy.sendCodeBy(name(channel))}
               variant={codeStep ? "ghost" : "secondary"}
@@ -412,6 +422,7 @@ function PhoneChannel({ phone, hasEmail, verified, refreshUser }: { phone: strin
               disabled={countdown.active || verifying}
               onPress={() => void send()}
             />
+            </>
           )}
         </>
       )}

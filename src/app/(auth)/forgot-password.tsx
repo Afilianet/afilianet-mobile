@@ -13,6 +13,8 @@ import { useCountdown } from "../../hooks/useCountdown";
 import { strings } from "../../i18n";
 import { routes } from "../../navigation/routes";
 import { DEFAULT_PHONE_COUNTRY, maskPhone, normalizePhone } from "../../utils/phone";
+import { SmsNoticeCard } from "../../features/sms/SmsNoticeCard";
+import { useSmsNotice } from "../../features/sms/useSmsNotice";
 
 /**
  * Recovery through whichever channel the account has: an emailed link
@@ -89,11 +91,17 @@ function PhoneRecovery({ onUseEmail }: { onUseEmail: () => void }) {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [smsUnavailable, setSmsUnavailable] = useState(false);
+  // API #215: shown before sending and before every resend.
+  const smsNotice = useSmsNotice();
 
   async function sendCode(target = sentTo ?? normalizePhone(country, phone)) {
     if (pending || countdown.active) return;
     if (!target) {
       setError(strings.access.login.invalidPhone);
+      return;
+    }
+    if (!smsNotice.notice) {
+      setError(strings.access.smsNotice.unavailable);
       return;
     }
     setPending(true);
@@ -153,6 +161,7 @@ function PhoneRecovery({ onUseEmail }: { onUseEmail: () => void }) {
       </> : null}
       <Button label={copy.submit} loading={pending} disabled={!code.trim() || !password} onPress={() => void reset()} />
       {countdown.active ? <Text style={styles.meta}>{strings.access.verify.resendIn(countdown.remaining)}</Text> : null}
+      <SmsNoticeCard state={smsNotice} />
       <Button label={strings.access.verify.resendCode} variant="ghost" disabled={countdown.active || pending} onPress={() => void sendCode(sentTo)} />
       <Button label={copy.useOtherNumber} variant="ghost" disabled={pending} onPress={() => { setSentTo(null); setCode(""); setError(null); }} />
     </> : <>
@@ -163,6 +172,7 @@ function PhoneRecovery({ onUseEmail }: { onUseEmail: () => void }) {
         <Button label={copy.useEmail} variant="secondary" disabled={pending} onPress={onUseEmail} />
       </> : null}
       {countdown.active ? <Text style={styles.meta}>{strings.access.verify.resendIn(countdown.remaining)}</Text> : null}
+      <SmsNoticeCard state={smsNotice} />
       <Button label={copy.sendCode} loading={pending} disabled={!phone.trim() || countdown.active} onPress={() => void sendCode()} />
     </>}
     <Button label={copy.backToLogin} variant="ghost" disabled={pending} onPress={() => router.back()} />
