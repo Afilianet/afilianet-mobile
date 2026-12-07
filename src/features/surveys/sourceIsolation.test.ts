@@ -45,6 +45,10 @@ interface SimServer {
   completedAudio: string[];
   failPut: boolean;
   forbidden: boolean;
+  /** Responses whose audio the server already holds, verified (API #206 answers status "uploaded"). */
+  uploaded: Set<string>;
+  /** The next complete is recorded, but its reply never reaches the phone. */
+  loseCompleteReply: boolean;
 }
 
 function simServer(base: string, n: number): SimServer {
@@ -57,6 +61,8 @@ function simServer(base: string, n: number): SimServer {
     completedAudio: [],
     failPut: false,
     forbidden: false,
+    uploaded: new Set(),
+    loseCompleteReply: false,
   };
 }
 
@@ -119,11 +125,18 @@ async function route(url: string, init: RequestInit = {}): Promise<Response> {
   match = /^\/api\/v1\/surveys\/responses\/([^/]+)\/audio\/uploads$/.exec(path);
   if (match) {
     if (![...server.responses.values()].some((value) => value.id === match![1])) return json({ message: "No encontrado." }, 404);
-    return json({ data: { id: `${servers.indexOf(server) + 1}ddddddd-0000-4000-8000-000000000001`, url: `${server.bucket}/${match[1]}`, method: "PUT", headers: { "Content-Type": "audio/mp4" }, expires_at: "x" } });
+    // API #206 (6e593f1): additive status; the URL is still issued on "uploaded" for vc25/vc26.
+    const status = server.uploaded.has(match[1]) ? "uploaded" : "pending_upload";
+    return json({ data: { id: `${servers.indexOf(server) + 1}ddddddd-0000-4000-8000-000000000001`, status, url: `${server.bucket}/${match[1]}`, method: "PUT", headers: { "Content-Type": "audio/mp4" }, expires_at: "x" } }, 201);
   }
   match = /^\/api\/v1\/surveys\/responses\/([^/]+)\/audio\/([^/]+)\/complete$/.exec(path);
   if (match) {
     server.completedAudio.push(match[1]);
+    server.uploaded.add(match[1]);
+    if (server.loseCompleteReply) {
+      server.loseCompleteReply = false;
+      throw new TypeError("Network request failed");
+    }
     return json({ data: { id: match[2], status: "uploaded" } });
   }
   return json({ message: "No encontrado." }, 404);
@@ -561,6 +574,80 @@ describe("audio and partial syncs", () => {
     expect(surveyCalls(PRODUCTION)).toEqual([]);
     expect(servers[0].completedAudio).toEqual([partial.responseId]);
     expect((await back.outbox.listReceipts(SCOPE))[0]).toMatchObject({ withAudio: true, origin: STAGING_ORIGIN });
+  });
+
+  const puts = () => calls.filter(({ method, url }) => method === "PUT" && url.includes("://bucket.")).length;
+  const sessions = () => calls.filter(({ method, url }) => method === "POST" && url.endsWith("/audio/uploads")).length;
+
+  it("complete reached the server but its reply was lost, then the app restarted: only complete again, same audio id, no second PUT", async () => {
+    const app = boot("staging");
+    servers[0].loseCompleteReply = true;
+    const sent = await submit(app, await captureDraft(app, { audio: true }));
+    calls.length = 0;
+    expect(await app.outbox.syncOutbox(SCOPE, app.source)).toMatchObject({ stoppedReason: "offline" });
+    expect(puts()).toBe(1);
+    const pending = byId(await app.outbox.listOutbox(SCOPE), sent.id);
+    expect(pending.audio?.uploadedAudioId).toBe("1ddddddd-0000-4000-8000-000000000001");
+    expect(app.outbox.displayState(pending)).toBe("audio_pending");
+
+    const restarted = boot("staging");
+    calls.length = 0;
+    expect(await restarted.outbox.syncOutbox(SCOPE, restarted.source, { force: true })).toMatchObject({ received: 1 });
+    // Besides re-reading the audio limits, the only request is complete on the same id.
+    expect(surveyCalls().filter((call) => !call.endsWith("/audio-config"))).toEqual([`POST ${STAGING}/api/v1/surveys/responses/${pending.responseId}/audio/1ddddddd-0000-4000-8000-000000000001/complete`]);
+    expect(await restarted.outbox.listOutbox(SCOPE)).toEqual([]);
+    expect(await keptOnPhone(restarted, SCOPE, { id: sent.id, audio: pending.audio })).toMatchObject({ audio: false });
+    expect((await restarted.outbox.listReceipts(SCOPE))[0]).toMatchObject({ withAudio: true });
+  });
+
+  it("the app was closed while the bytes were uploading: on the next start a new session, one more PUT, one complete", async () => {
+    const app = boot("staging");
+    servers[0].failPut = true;
+    const sent = await submit(app, await captureDraft(app, { audio: true }));
+    await app.outbox.syncOutbox(SCOPE, app.source);
+    const partial = byId(await app.outbox.listOutbox(SCOPE), sent.id);
+    expect(partial.audio?.uploadedAudioId).toBeUndefined();
+    servers[0].failPut = false;
+
+    const restarted = boot("staging");
+    calls.length = 0;
+    expect(await restarted.outbox.syncOutbox(SCOPE, restarted.source, { force: true })).toMatchObject({ received: 1 });
+    expect([sessions(), puts()]).toEqual([1, 1]);
+    expect(servers[0].completedAudio).toEqual([partial.responseId]);
+  });
+
+  it("the server already holds this audio (status uploaded): no PUT, no complete; the phone records it received and deletes its copy", async () => {
+    const app = boot("staging");
+    servers[0].failPut = true;
+    const sent = await submit(app, await captureDraft(app, { audio: true }));
+    await app.outbox.syncOutbox(SCOPE, app.source);
+    const partial = byId(await app.outbox.listOutbox(SCOPE), sent.id);
+    servers[0].failPut = false;
+    servers[0].uploaded.add(partial.responseId!);
+
+    calls.length = 0;
+    expect(await app.outbox.syncOutbox(SCOPE, app.source, { force: true })).toMatchObject({ received: 1 });
+    expect([sessions(), puts()]).toEqual([1, 0]);
+    expect(servers[0].completedAudio).toEqual([]);
+    expect(await app.outbox.listOutbox(SCOPE)).toEqual([]);
+    expect(await keptOnPhone(app, SCOPE, { id: sent.id, audio: partial.audio })).toMatchObject({ audio: false });
+    expect((await app.outbox.listReceipts(SCOPE))[0]).toMatchObject({ withAudio: true, origin: STAGING_ORIGIN });
+  });
+
+  it("a staging audio waiting only for its confirmation is never confirmed by production, with production's credentials", async () => {
+    const staging = boot("staging");
+    servers[0].loseCompleteReply = true;
+    const sent = await submit(staging, await captureDraft(staging, { audio: true }));
+    await staging.outbox.syncOutbox(SCOPE, staging.source);
+    expect(byId(await staging.outbox.listOutbox(SCOPE), sent.id).audio?.uploadedAudioId).toBeTruthy();
+
+    const production = boot("production");
+    session.token = "production-token";
+    const before = device.snapshot();
+    calls.length = 0;
+    await production.outbox.syncOutbox(SCOPE, production.source, { force: true });
+    expect(calls).toEqual([]);
+    expect(device.snapshot()).toBe(before);
   });
 
   it("an audio whose recorded origin disagrees with its response is never uploaded, by either server", async () => {

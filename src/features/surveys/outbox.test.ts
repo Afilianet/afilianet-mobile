@@ -298,9 +298,9 @@ describe("survey outbox", () => {
     expect((await listReceipts(ORG_A)).find((receipt) => receipt.id === "r-w")).toMatchObject({ withAudio: true });
   });
 
-  it("422 audio_already_uploaded: the response holds another audio; refused at once and kept, no loop", async () => {
+  it("409 audio_already_uploaded: the response holds another audio; refused at once and kept, no loop", async () => {
     await interviewWithAudio(ORG_A, "r-x", "aud-x");
-    const upload = jest.spyOn(source, "uploadAudio").mockRejectedValue(new ApiError("validation", "x", 422, undefined, { reason: "audio_already_uploaded" }));
+    const upload = jest.spyOn(source, "uploadAudio").mockRejectedValue(new ApiError("conflict", "x", 409, undefined, { reason: "audio_already_uploaded" }));
     await syncOutbox(ORG_A, source, { force: true });
     await syncOutbox(ORG_A, source, { force: true });
     const [item] = await listOutbox(ORG_A);
