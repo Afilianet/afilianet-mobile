@@ -112,8 +112,9 @@ export interface AudioConfig {
 export interface AudioUploadSession {
   id: string;
   /**
-   * API #206 (draft): "uploaded" when the response already holds this same audio;
-   * then no URL is issued and nothing is to be sent. Absent before #206.
+   * API #206 (6e593f1, draft): "uploaded" when the response already holds this same,
+   * verified audio: nothing is PUT or confirmed. The URL is still issued there, for
+   * vc25/vc26 only, and is ignored. Absent before #206.
    */
   status?: "pending_upload" | "uploaded";
   url: string | null;

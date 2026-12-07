@@ -141,8 +141,8 @@ describe("API surveys source (contract aa94798)", () => {
     expect(putMock).not.toHaveBeenCalled();
   });
 
-  it("API #206: a session answered as already uploaded is done; nothing is PUT over the stored object", async () => {
-    fetchMock.mockResolvedValueOnce(json({ data: { id: "44444444-4444-4444-8444-444444444444", status: "uploaded", url: null, method: null, headers: null, expires_at: null } }));
+  it("API #206: a session answered as already uploaded is done; its URL (kept for vc25/vc26) is ignored", async () => {
+    fetchMock.mockResolvedValueOnce(json({ data: { id: "44444444-4444-4444-8444-444444444444", status: "uploaded", url: "https://bucket.test/put", method: "PUT", headers: {}, expires_at: "x" } }));
     await source.uploadAudio("org-a", { responseId: "22222222-2222-4222-8222-222222222222", mimeType: "audio/mp4", bytes: new Uint8Array([1]), durationSeconds: 1, interrupted: false }, () => undefined);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(putMock).not.toHaveBeenCalled();
