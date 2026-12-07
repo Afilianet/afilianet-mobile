@@ -171,7 +171,11 @@ Autorizado por Andrés (2026-12-01); decisión D-P26 de #279.
   - `verification_failed` u `object_not_found`: un solo reintento con sesión nueva; si vuelve a fallar, el audio queda rechazado y se conserva en el teléfono; las respuestas ya llegaron;
   - `audio_already_uploaded`: rechazado al momento, sin bucle.
 - **SMS apagado al pedir otro código para el número pendiente:** se muestra «Por ahora no podemos enviar mensajes SMS. Inténtalo más tarde.», no «no se guardó el número», porque ese número sí sigue guardado como pendiente.
-- **Aviso de SMS (API #215, incluido por Andrés el 2026-12-07):**
+- **Aviso de SMS (API #215):**
+  - **estado:**
+    - **integración técnica autorizada por Andrés** (2026-12-07);
+    - **validación jurídica del texto pendiente.** No está aprobado jurídicamente; si la revisión cambia el texto, API publica una versión nueva y la app la muestra desde el endpoint;
+    - mensaje de «no se pudo mostrar el aviso» conservado por Andrés (2026-12-07);
   - se muestra en la misma pantalla y antes del botón de toda acción que envía un SMS:
     - registro con celular (directo y con invitación);
     - verificación del celular (envío y reenvío);

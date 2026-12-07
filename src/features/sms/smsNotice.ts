@@ -16,7 +16,12 @@ export interface SmsNotice {
   text: string;
 }
 
-/** API #215 (706bcbb), SmsRequestNotice::VERSION and ::TEXT. A wording change bumps the version. */
+/**
+ * API #215 (706bcbb), SmsRequestNotice::VERSION and ::TEXT, verbatim. A wording change bumps the version. Status: technical integration
+ * authorized by Andrés (2026-12-07); legal validation of the text PENDING --
+ * not legally approved. A revised text arrives as a new version from the
+ * endpoint, which always takes precedence over this copy.
+ */
 export const BUNDLED_SMS_NOTICE: SmsNotice = {
   version: "2026-12-07.1",
   text:
