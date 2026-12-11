@@ -2,8 +2,11 @@ import { act, render, waitFor } from "@testing-library/react-native";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect } from "react";
 import * as SecureStore from "expo-secure-store";
+import { AppState } from "react-native";
+import { ApiError } from "../api/errors";
 import { queryClient } from "../api/queryClient";
-import { fetchMe, fetchMyAffiliateProfile, fetchMyOrganizations, signIn as signInRequest } from "../api/endpoints";
+import { signInWith } from "../api/access";
+import { fetchMe, fetchMyAffiliateProfile, fetchMyOrganizations } from "../api/endpoints";
 import { AuthProvider } from "../auth/AuthProvider";
 import { useAuth, type AuthContextValue } from "../auth/AuthContext";
 import { useAffiliateProfile } from "../hooks/useAffiliateProfile";
@@ -16,9 +19,10 @@ jest.mock("expo-secure-store", () => ({
   deleteItemAsync: jest.fn(),
 }));
 
+jest.mock("../api/access", () => ({ signInWith: jest.fn(), registerAccount: jest.fn() }));
+
 jest.mock("../api/endpoints", () => ({
   fetchMe: jest.fn(),
-  signIn: jest.fn(),
   signOutRequest: jest.fn().mockResolvedValue(undefined),
   fetchMyOrganizations: jest.fn(),
   fetchMyAffiliateProfile: jest.fn(),
@@ -28,7 +32,7 @@ const mockedGetItem = SecureStore.getItemAsync as jest.Mock;
 const mockedSetItem = SecureStore.setItemAsync as jest.Mock;
 const mockedDeleteItem = SecureStore.deleteItemAsync as jest.Mock;
 const mockedFetchMe = fetchMe as jest.Mock;
-const mockedSignIn = signInRequest as jest.Mock;
+const mockedSignIn = signInWith as jest.Mock;
 const mockedFetchMyOrganizations = fetchMyOrganizations as jest.Mock;
 const mockedFetchMyAffiliateProfile = fetchMyAffiliateProfile as jest.Mock;
 
@@ -173,6 +177,22 @@ describe("organization initialization after login", () => {
     expect(orgValue.activeOrganization).toBeNull();
     expect(orgValue.organizations).toHaveLength(0);
   });
+
+  it("resolves to a clean, errorless ready state with zero organizations (the self-service leave-last-org case)", async () => {
+    mockedSignIn.mockResolvedValue({ token: "tok-abc", user: { id: "user-1" } });
+    mockedFetchMe.mockResolvedValue({ id: "user-1", first_name: "Real" });
+    mockedFetchMyOrganizations.mockResolvedValue([]);
+
+    await renderApp();
+    await act(async () => {
+      await authValue.signIn("person@example.com", "hunter2");
+    });
+
+    await waitFor(() => expect(orgValue.status).toBe("ready"));
+    expect(orgValue.activeOrganization).toBeNull();
+    expect(orgValue.organizations).toHaveLength(0);
+    expect(orgValue.error).toBeNull();
+  });
 });
 
 describe("organization switching and tenant query isolation", () => {
@@ -224,7 +244,7 @@ describe("organization switching and tenant query isolation", () => {
       await orgValue.selectOrganization("org-b");
     });
 
-    expect(invalidateSpy).toHaveBeenCalledTimes(7);
+    expect(invalidateSpy).toHaveBeenCalledTimes(10);
 
     type Predicate = (query: { queryKey: unknown[] }) => boolean;
     const predicates = invalidateSpy.mock.calls.map(
@@ -239,6 +259,9 @@ describe("organization switching and tenant query isolation", () => {
       "payouts",
       "payout-destinations",
       "notifications",
+      "assisted-enrollment",
+      "assisted-enrollments",
+      "assisted-local",
     ]) {
       // Every domain's cached data for the org we just left (org-a) should be
       // matched by exactly one of the invalidation calls...
@@ -252,5 +275,84 @@ describe("organization switching and tenant query isolation", () => {
     }
 
     invalidateSpy.mockRestore();
+  });
+});
+
+describe("reloading the organization list without signing out (play-pruebas owner)", () => {
+  const statuses: string[] = [];
+  function StatusLog() {
+    const org = useOrganization();
+    useEffect(() => { statuses.push(org.status); }, [org.status]);
+    return null;
+  }
+  async function signedInWith(first: unknown[]) {
+    statuses.length = 0;
+    mockedSignIn.mockResolvedValue({ token: "tok-abc", user: { id: "user-1" } });
+    mockedFetchMe.mockResolvedValue({ id: "user-1", first_name: "Real" });
+    mockedFetchMyOrganizations.mockResolvedValueOnce(first);
+    await act(async () => {
+      await render(<AuthProvider><OrganizationProvider><Capture /><StatusLog /></OrganizationProvider></AuthProvider>);
+    });
+    await waitFor(() => expect(authValue.status).not.toBe("loading"));
+    await act(async () => { await authValue.signIn("person@example.com", "hunter2"); });
+    await waitFor(() => expect(orgValue.status).toBe("ready"));
+  }
+
+  it("«Actualizar»: the list goes from 0 to 1 and selects it, with no loading screen and no other request", async () => {
+    await signedInWith([]);
+    expect(orgValue.organizations).toEqual([]);
+    const loadingBefore = statuses.filter((status) => status === "loading").length;
+
+    mockedFetchMyOrganizations.mockResolvedValueOnce([{ ...ORG, has_affiliate_profile: false }]);
+    await act(async () => { await orgValue.reloadOrganizations!(); });
+
+    expect(orgValue.organizations).toHaveLength(1);
+    expect(orgValue.activeOrganization?.id).toBe("org-1");
+    expect(orgValue.status).toBe("ready");
+    expect(statuses.filter((status) => status === "loading").length).toBe(loadingBefore);
+    expect(mockedFetchMyOrganizations).toHaveBeenCalledTimes(2);
+    // Nothing personal and nothing created: only the organization list was asked for.
+    expect(fetchMyAffiliateProfile).not.toHaveBeenCalled();
+  });
+
+  it("a failed reload (offline) keeps the current list and selection", async () => {
+    await signedInWith([ORG]);
+    mockedFetchMyOrganizations.mockRejectedValueOnce(new ApiError("offline", "offline"));
+    await act(async () => { await orgValue.reloadOrganizations!(); });
+    expect(orgValue.organizations).toHaveLength(1);
+    expect(orgValue.activeOrganization?.id).toBe("org-1");
+    expect(orgValue.status).toBe("ready");
+  });
+
+  it("back to the foreground: asks again only after the minimum interval", async () => {
+    let onChange: ((state: string) => void) | undefined;
+    const spy = jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
+      onChange = handler as (state: string) => void;
+      return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
+    });
+    const now = jest.spyOn(Date, "now");
+    let clock = 1_000_000;
+    now.mockImplementation(() => clock);
+    try {
+      await signedInWith([]);
+      const calls = () => mockedFetchMyOrganizations.mock.calls.length;
+      const base = calls();
+
+      clock += 10_000;
+      await act(async () => { onChange?.("active"); });
+      expect(calls()).toBe(base);
+
+      clock += 60_000;
+      mockedFetchMyOrganizations.mockResolvedValueOnce([ORG]);
+      await act(async () => { onChange?.("active"); });
+      await waitFor(() => expect(orgValue.organizations).toHaveLength(1));
+      expect(calls()).toBe(base + 1);
+
+      await act(async () => { onChange?.("background"); });
+      expect(calls()).toBe(base + 1);
+    } finally {
+      spy.mockRestore();
+      now.mockRestore();
+    }
   });
 });
