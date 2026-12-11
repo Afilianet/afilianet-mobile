@@ -3,12 +3,12 @@ import { pathToFileURL } from "node:url";
 // The disposable API of the physical privacy test (Tailscale, tailnet only). Never staging.
 export const PRIVACY_TEST_ORIGIN = "https://andres-desk.tail7be8f8.ts.net";
 
-// Production values decided by Andrés and confirmed by Infra (certificate issued, HTTPS answering).
-// None is decided yet (Infra, 2026-10-30: no production API, no production Admin, external DNS),
-// so a production build fails closed. Set each one only when it is confirmed; never guess.
+// Production values decided by Andrés and confirmed IN WRITING by Infra (certificate issued,
+// HTTPS answering, service running): Infra, 2026-12-11. Never change them without a new
+// confirmation; a production build with any other origin or landing fails.
 export const PRODUCTION_DECISIONS = Object.freeze({
-  apiOrigin: null,
-  referralLandingUrl: null,
+  apiOrigin: "https://api.afilianet.mx",
+  referralLandingUrl: "https://admin.afilianet.mx/join",
 });
 
 export function validateBuildEnvironment(env, decisions = PRODUCTION_DECISIONS) {

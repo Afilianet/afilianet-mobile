@@ -177,13 +177,13 @@ test("privacy-test-apk increments only its own versionCode and inherits nothing 
   assert.equal(build["privacy-test-apk"].env.APP_VARIANT, "privacy-test");
 });
 
-test("production fails closed while its domains are undecided, even with every value supplied", async () => {
-  assert.deepEqual(PRODUCTION_DECISIONS, { apiOrigin: null, referralLandingUrl: null });
-  const errors = validateBuildEnvironment(production);
-  assert.ok(errors.some((error) => error.includes("dominio de API decidido")));
-  assert.ok(errors.some((error) => error.includes("enlaces de referido decidida")));
-  // The previously assumed domain is not accepted as decided either.
-  assert.ok(validateBuildEnvironment({ ...production, EXPO_PUBLIC_API_BASE_URL: "https://api.afilianet.mx" }).length);
+test("production accepts only the domains Infra confirmed", async () => {
+  assert.deepEqual(PRODUCTION_DECISIONS, { apiOrigin: "https://api.afilianet.mx", referralLandingUrl: "https://admin.afilianet.mx/join" });
+  const confirmed = { ...production, EXPO_PUBLIC_API_BASE_URL: PRODUCTION_DECISIONS.apiOrigin, EXPO_PUBLIC_REFERRAL_LANDING_URL: PRODUCTION_DECISIONS.referralLandingUrl };
+  assert.deepEqual(validateBuildEnvironment(confirmed), []);
+  // Staging, or any other origin or landing, still stops the build.
+  assert.ok(validateBuildEnvironment({ ...confirmed, EXPO_PUBLIC_API_BASE_URL: "https://staging-api.afilianet.mx" }).some((error) => error.includes("Producción requiere")));
+  assert.ok(validateBuildEnvironment({ ...confirmed, EXPO_PUBLIC_REFERRAL_LANDING_URL: "https://otro.afilianet.mx/join" }).length);
 });
 
 test("production as committed in eas.json lacks exactly the undecided values: API, Firebase, referral landing", async () => {
