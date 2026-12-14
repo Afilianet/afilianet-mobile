@@ -47,6 +47,21 @@ export function canShareReferral(affiliateStatus: string): boolean {
 
 
 /**
+ * Copying a chat message copies all of it ("Únete a Afilianet: {link}", see
+ * strings.referral.shareMessage), not just the link. When the pasted text has
+ * spaces and exactly one link, that link is what gets read (without trailing
+ * punctuation); any other text is returned unchanged and judged as before.
+ */
+function linkInsideMessage(text: string): string {
+  if (!/\s/.test(text)) return text;
+  const links = text
+    .split(/\s+/)
+    .filter((word) => /^(https|afilianetmobile):\/\//i.test(word))
+    .map((word) => word.replace(/[.,;:!?)\]}»"'”’]+$/u, ""));
+  return links.length === 1 ? links[0] : text;
+}
+
+/**
  * Read a typed code or a pasted link locally; navigation still uses our scoped
  * registration route. An HTTPS link must be this build's own landing: a link of
  * another Afilianet environment is refused (`otherEnvironment`), never followed.
@@ -54,7 +69,7 @@ export function canShareReferral(affiliateStatus: string): boolean {
 export function parseRegistrationReferral(
   input: string,
 ): { code: string; organizationId?: string } | { otherEnvironment: true } | null {
-  const text = input.trim();
+  const text = linkInsideMessage(input.trim());
   if (/^[A-Za-z0-9_-]{1,64}$/.test(text)) return { code: text };
   const link = classifyIncomingLink(text);
   if (link.kind === "join") return { organizationId: link.organizationId, code: link.code };

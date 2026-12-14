@@ -58,3 +58,23 @@ describe("parseRegistrationReferral: pasted links of another environment", () =>
     });
   });
 });
+
+describe("parseRegistrationReferral: the whole shared message pasted", () => {
+  it("reads the link inside the message the app itself shares (Únete a Afilianet: {link})", () => {
+    jest.isolateModules(() => {
+      jest.doMock("../config/env", () => ({ config: { appEnv: "production", referralLandingUrl: "https://admin.afilianet.mx/join" } }));
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { parseRegistrationReferral } = require("./referral");
+      const own = { organizationId: "org-1", code: "AFF100" };
+      expect(parseRegistrationReferral("Únete a Afilianet: https://admin.afilianet.mx/join/org-1/AFF100")).toEqual(own);
+      expect(parseRegistrationReferral("Únete a Afilianet:\nhttps://admin.afilianet.mx/join/org-1/AFF100.")).toEqual(own);
+      expect(parseRegistrationReferral("(https://admin.afilianet.mx/join/org-1/AFF100)")).toBeNull();
+      expect(parseRegistrationReferral("Mira: afilianetmobile://join/org-1/AFF100")).toEqual(own);
+      // Another environment stays refused, also inside a message.
+      expect(parseRegistrationReferral("Únete a Afilianet: https://staging-admin.afilianet.mx/join/org-1/AFF100")).toEqual({ otherEnvironment: true });
+      // Two links, or none: nothing is guessed.
+      expect(parseRegistrationReferral("https://admin.afilianet.mx/join/org-1/AFF100 https://admin.afilianet.mx/join/org-2/AFF200")).toBeNull();
+      expect(parseRegistrationReferral("mi código es AFF100")).toBeNull();
+    });
+  });
+});
