@@ -62,6 +62,10 @@ export const es = {
       surveyDrafts: (n: number) => (n === 1 ? "1 borrador de encuesta" : `${n} borradores de encuesta`),
       join: (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}` : parts[0] ?? ""),
     },
+    testBuild: {
+      label: "PRUEBAS",
+      accessibilityLabel: "Versión de pruebas conectada al servidor de pruebas. No es la app pública.",
+    },
   },
   auth: {
     registration: {

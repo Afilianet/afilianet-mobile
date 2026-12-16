@@ -2,7 +2,7 @@
 // Android permissions that no feature enabled in that build uses. Development
 // and staging builds keep their manifest as it was.
 // demo-apk is the store beta APK with real staging surveys (demo 2026-11-09): same app, package and signature.
-const STORE_PROFILES = new Set(["store-beta", "store-beta-apk", "store-beta-surveys", "demo-apk", "privacy-test-apk", "production"]);
+const STORE_PROFILES = new Set(["store-beta", "store-beta-apk", "store-beta-surveys", "demo-apk", "privacy-test-apk", "staging-apk", "production"]);
 
 // The physical privacy test (Mobile #75) runs against a disposable API, never
 // staging. It is selected by APP_VARIANT from the profile's env, NOT by
@@ -45,8 +45,23 @@ function productionAppLinks(env) {
   ];
 }
 
+// ADOPTED (Andrés, 2026-12-01): staging as its own app, so Google
+// Play's com.afilianet.mobile only ever talks to production. Its own package
+// (own data, own versionCode sequence on EAS, own FCM V1 key: EAS keeps one per
+// application identifier), its own scheme, a launcher name and icon background
+// that say "pruebas". Its google-services.json must contain a client for this
+// package (Firebase app registered by Andrés); the Gradle plugin fails otherwise.
+const STAGING_VARIANT = "staging";
+const STAGING_IDENTITY = {
+  name: "Afilianet Pruebas",
+  scheme: "afilianetpruebas",
+  package: "com.afilianet.mobile.staging",
+};
+// The warning amber behind the same foreground: recognizable on the launcher at a glance.
+const STAGING_ICON_BACKGROUND = "#F2B94B"; // semantic.warning.base (design tokens)
+
 function storeBlockedPermissions(env) {
-  if (!STORE_PROFILES.has(env.EAS_BUILD_PROFILE) && env.APP_VARIANT !== PRIVACY_TEST_VARIANT) return [];
+  if (!STORE_PROFILES.has(env.EAS_BUILD_PROFILE) && env.APP_VARIANT !== PRIVACY_TEST_VARIANT && env.APP_VARIANT !== STAGING_VARIANT) return [];
   const blocked = [
     // Expo template "optional" permission: only the development overlay uses it.
     "android.permission.SYSTEM_ALERT_WINDOW",
@@ -73,12 +88,17 @@ module.exports = ({ config }) => {
   const blocked = storeBlockedPermissions(process.env);
   const appLinks = productionAppLinks(process.env);
   const privacyTest = process.env.APP_VARIANT === PRIVACY_TEST_VARIANT;
+  const staging = process.env.APP_VARIANT === STAGING_VARIANT;
+  const identity = privacyTest ? PRIVACY_TEST_IDENTITY : staging ? STAGING_IDENTITY : null;
   return {
     ...config,
-    ...(privacyTest ? { name: PRIVACY_TEST_IDENTITY.name, scheme: PRIVACY_TEST_IDENTITY.scheme } : {}),
+    ...(identity ? { name: identity.name, scheme: identity.scheme } : {}),
     android: {
       ...config.android,
-      ...(privacyTest ? { package: PRIVACY_TEST_IDENTITY.package } : {}),
+      ...(identity ? { package: identity.package } : {}),
+      ...(staging && config.android?.adaptiveIcon
+        ? { adaptiveIcon: { foregroundImage: config.android.adaptiveIcon.foregroundImage, backgroundColor: STAGING_ICON_BACKGROUND } }
+        : {}),
       ...(process.env.GOOGLE_SERVICES_JSON && !privacyTest ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
       ...(blocked.length ? { blockedPermissions: [...(config.android?.blockedPermissions ?? []), ...blocked] } : {}),
       ...(appLinks.length ? { intentFilters: [...(config.android?.intentFilters ?? []), ...appLinks] } : {}),
@@ -89,3 +109,4 @@ module.exports = ({ config }) => {
 module.exports.storeBlockedPermissions = storeBlockedPermissions;
 module.exports.productionAppLinks = productionAppLinks;
 module.exports.PRIVACY_TEST_IDENTITY = PRIVACY_TEST_IDENTITY;
+module.exports.STAGING_IDENTITY = STAGING_IDENTITY;
